@@ -16,8 +16,10 @@ test('new editor opens a PDF and exposes responsive zoom and editing controls', 
   });
   await expect(page.locator('#workspace')).toBeVisible();
   await expect(page.locator('#page-indicator')).toContainText('Page 1 of 1');
+  const zoomValue = page.locator('#zoom-value');
+  const initialZoom = Number((await zoomValue.textContent()).replace('%', ''));
   await page.getByRole('button', { name: 'Zoom in' }).click();
-  await expect(page.locator('#zoom-value')).toContainText('110%');
+  await expect(zoomValue).toHaveText(`${initialZoom + 10}%`);
   await page.getByRole('button', { name: 'Fit page' }).click();
   await page.getByRole('button', { name: /text/i }).click();
   await page.locator('#object-canvas').click({ position: { x: 120, y: 150 } });
