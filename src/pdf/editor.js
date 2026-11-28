@@ -3,7 +3,8 @@ import { exportPdf } from './pdf-export.js';
 import { listAcroFormFields } from './forms.js';
 import { createEditorObject, moveEditorObject, resizeEditorObject, setEditorAnchor, clearEditorAnchor, setEditorPositionLock, nudgeEditorObject, updateEditorObject } from './editor-model.js';
 import { createEditorHistory } from './editor-history.js';
-import { convertLength, viewportPointToPdf, pdfRectToViewportBounds } from './editor-geometry.js';
+import { convertLength } from './editor-geometry.js';
+import { visualPageSize, editorObjectToPlacement, objectPivot as visualPivot, MARK_SEGMENTS, TEXT_LINE_HEIGHT, textLines, firstBaselineOffset } from './coords.js';
 
 const $ = selector => document.querySelector(selector);
 const state = {
@@ -11,7 +12,8 @@ const state = {
   pageIndex: 0, scale: 1, viewport: null, pageWidth: 0, pageHeight: 0,
   objects: [], assets: new Map(), selectedId: null, tool: 'select',
   history: createEditorHistory([]), nudgeStep: 1, fields: [], fieldValues: {},
-  drag: null, dpr: 1, renderTask: null, busy: false
+  drag: null, dpr: 1, renderTask: null, renderToken: 0, busy: false,
+  page: null, visual: { width: 0, height: 0 }
 };
 const pdfCanvas = $('#pdf-canvas'), objectCanvas = $('#object-canvas');
 const pdfContext = pdfCanvas.getContext('2d', { alpha: false });
@@ -21,11 +23,13 @@ const toast = message => {
   clearTimeout(toast.timer); toast.timer = setTimeout(() => element.classList.remove('visible'), 3200);
 };
 const selected = () => state.objects.find(item => item.id === state.selectedId) ?? null;
-const bytesToBase64 = bytes => {
-  let binary = ''; const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  return btoa(binary);
-};
+// Editor objects live in visual page space (points, origin bottom-left, y up); see coords.js.
+function pageGeometry(pdfPage) {
+  const [x0, y0, x1, y1] = pdfPage.view;
+  return { width: x1 - x0, height: y1 - y0, rotation: pdfPage.rotate || 0, originX: x0, originY: y0 };
+}
+const toScreen = (x, y) => ({ x: x * state.scale, y: (state.visual.height - y) * state.scale });
+const screenToVisual = point => ({ x: point.x / state.scale, y: state.visual.height - point.y / state.scale });
 function setStatus(message) { $('#document-status').textContent = message; }
 function setHint(message) { $('#workspace-hint').textContent = message; }
 function syncHistoryButtons() {
@@ -52,7 +56,23 @@ function updateTool(tool) {
   setHint(tool === 'select' ? 'Select an object to edit it.' : `Click the PDF page to place ${tool}.`);
 }
 function objectBounds(item) {
-  return pdfRectToViewportBounds(state.viewport, { x: item.x, y: item.y, width: item.width, height: item.height });
+  const topLeft = toScreen(item.x, item.y + item.height);
+  return { x: topLeft.x, y: topLeft.y, width: item.width * state.scale, height: item.height * state.scale };
+}
+function drawText(ctx, item, left, top, scale) {
+  ctx.fillStyle = item.color;
+  ctx.font = `${Math.max(1, item.fontSize * scale)}px Arial, Helvetica, sans-serif`;
+  ctx.textBaseline = 'alphabetic';
+  const first = firstBaselineOffset(item) * scale, lineHeight = item.fontSize * TEXT_LINE_HEIGHT * scale;
+  textLines(item.text).forEach((line, index) => ctx.fillText(line, left, top + first + index * lineHeight));
+}
+function drawMark(ctx, item, b) {
+  ctx.strokeStyle = item.color; ctx.lineWidth = item.strokeWidth * state.scale; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (const [[ax, ay], [bx, by]] of MARK_SEGMENTS[item.type]) {
+    ctx.moveTo(b.x + ax * b.width, b.y + ay * b.height); ctx.lineTo(b.x + bx * b.width, b.y + by * b.height);
+  }
+  ctx.stroke();
 }
 function drawObjects() {
   if (!state.viewport || !objectCanvas.width) return;
@@ -62,21 +82,12 @@ function drawObjects() {
   for (const item of state.objects.filter(value => value.pageIndex === state.pageIndex)) {
     const b = objectBounds(item);
     ctx.save();
-    const pivot = item.anchor ? state.viewport.convertToViewportPoint(item.anchor.x, item.anchor.y) : [b.x + b.width / 2, b.y + b.height / 2];
-    ctx.translate(pivot[0], pivot[1]); ctx.rotate((item.rotation || 0) * Math.PI / 180); ctx.translate(-pivot[0], -pivot[1]);
+    const pivot = objectPivot(item, b);
+    ctx.translate(pivot.x, pivot.y); ctx.rotate((item.rotation || 0) * Math.PI / 180); ctx.translate(-pivot.x, -pivot.y);
     if (item.type === 'text') {
-      ctx.fillStyle = item.color;
-      ctx.font = `${Math.max(1, item.fontSize * state.scale)}px Arial, sans-serif`;
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText(item.text, b.x, b.y + Math.min(b.height, item.fontSize * state.scale));
-    } else if (item.type === 'tick') {
-      ctx.strokeStyle = item.color; ctx.lineWidth = item.strokeWidth * state.scale; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(b.x + b.width * .12, b.y + b.height * .52);
-      ctx.lineTo(b.x + b.width * .4, b.y + b.height * .82); ctx.lineTo(b.x + b.width * .9, b.y + b.height * .12); ctx.stroke();
-    } else if (item.type === 'cross') {
-      ctx.strokeStyle = item.color; ctx.lineWidth = item.strokeWidth * state.scale; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(b.x + 1, b.y + 1); ctx.lineTo(b.x + b.width - 1, b.y + b.height - 1);
-      ctx.moveTo(b.x + b.width - 1, b.y + 1); ctx.lineTo(b.x + 1, b.y + b.height - 1); ctx.stroke();
+      drawText(ctx, item, b.x, b.y, state.scale);
+    } else if (MARK_SEGMENTS[item.type]) {
+      drawMark(ctx, item, b);
     } else if (item.assetId && state.assets.has(item.assetId)) {
       ctx.drawImage(state.assets.get(item.assetId), b.x, b.y, b.width, b.height);
     }
@@ -89,8 +100,8 @@ function drawObjects() {
         ctx.fillRect(hx-size/2, hy-size/2, size, size); ctx.strokeRect(hx-size/2, hy-size/2, size, size);
       }
       if (item.anchor) {
-        const a = state.viewport.convertToViewportPoint(item.anchor.x, item.anchor.y);
-        ctx.beginPath(); ctx.arc(a[0], a[1], 5, 0, Math.PI*2); ctx.fillStyle = '#f59e0b'; ctx.fill();
+        const a = toScreen(item.anchor.x, item.anchor.y);
+        ctx.beginPath(); ctx.arc(a.x, a.y, 5, 0, Math.PI*2); ctx.fillStyle = '#f59e0b'; ctx.fill();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
       }
     }
@@ -100,11 +111,14 @@ function drawObjects() {
 async function renderPage(index = state.pageIndex) {
   if (!state.pdfJsDocument || index < 0 || index >= state.pdfJsDocument.numPages) return;
   state.pageIndex = index;
-  state.renderTask?.cancel?.();
+  const token = ++state.renderToken;
+  if (state.renderTask) { state.renderTask.cancel?.(); try { await state.renderTask.promise; } catch { /* cancelled */ } state.renderTask = null; }
   const page = await state.pdfJsDocument.getPage(index + 1);
+  if (token !== state.renderToken) return;
   state.viewport = page.getViewport({ scale: state.scale });
-  state.pageWidth = page.view[2] - page.view[0];
-  state.pageHeight = page.view[3] - page.view[1];
+  state.page = pageGeometry(page); state.visual = visualPageSize(state.page);
+  state.pageWidth = state.visual.width;
+  state.pageHeight = state.visual.height;
   state.dpr = Math.min(window.devicePixelRatio || 1, 2);
   const width = Math.ceil(state.viewport.width), height = Math.ceil(state.viewport.height);
   for (const canvas of [pdfCanvas, objectCanvas]) {
@@ -117,7 +131,11 @@ async function renderPage(index = state.pageIndex) {
     await state.renderTask.promise;
   } catch (error) {
     if (error?.name !== 'RenderingCancelledException') throw error;
+    return;
+  } finally {
+    if (token === state.renderToken) state.renderTask = null;
   }
+  if (token !== state.renderToken) return;
   drawObjects();
   $('#page-indicator').textContent = `Page ${index + 1} of ${state.pdfJsDocument.numPages}`;
   $('#page-count').textContent = String(state.pdfJsDocument.numPages);
@@ -203,9 +221,9 @@ function rotateScreenPoint(point, pivot, angle) {
   const dx = point.x - pivot.x, dy = point.y - pivot.y, c = Math.cos(angle), s = Math.sin(angle);
   return { x: pivot.x + dx * c - dy * s, y: pivot.y + dx * s + dy * c };
 }
-function objectPivot(item, bounds) {
-  const anchor = item.anchor ? state.viewport.convertToViewportPoint(item.anchor.x, item.anchor.y) : [bounds.x + bounds.width / 2, bounds.y + bounds.height / 2];
-  return { x: anchor[0], y: anchor[1] };
+function objectPivot(item) {
+  const pivot = visualPivot(item);
+  return toScreen(pivot.x, pivot.y);
 }
 function findObjectAt(point) {
   return [...state.objects].reverse().find(item => item.pageIndex === state.pageIndex && (() => {
@@ -222,7 +240,7 @@ function isResizeHandle(item, point) {
 }
 objectCanvas.addEventListener('pointerdown', event => {
   if (!state.viewport || state.busy) return;
-  const point = pointerPoint(event), pdfPoint = viewportPointToPdf(state.viewport, point.x, point.y);
+  const point = pointerPoint(event), pdfPoint = screenToVisual(point);
   if (state.tool !== 'select') {
     if (state.tool === 'text') {
       const text = $('#prop-text').value.trim() || 'Text';
@@ -243,7 +261,7 @@ objectCanvas.addEventListener('pointerdown', event => {
 });
 objectCanvas.addEventListener('pointermove', event => {
   if (!state.drag || !state.viewport) return;
-  const p = pointerPoint(event), current = viewportPointToPdf(state.viewport, p.x, p.y);
+  const p = pointerPoint(event), current = screenToVisual(p);
   const dx = current.x - state.drag.start.x, dy = current.y - state.drag.start.y;
   const original = state.drag.original;
   let next;
@@ -275,7 +293,7 @@ $('#zoom-100').addEventListener('click', () => setZoom(1));
 function setZoom(value) { state.scale = Math.min(4, Math.max(.25, value)); renderPage().catch(showError); }
 function fitWidth() {
   if (!state.pdfJsDocument) return;
-  const pageWidth = state.pdfJsDocument.getPage(1).then(page => {
+  const pageWidth = state.pdfJsDocument.getPage(state.pageIndex + 1).then(page => {
     const unit = page.getViewport({ scale: 1 }).width;
     setZoom(Math.max(.25, Math.min(4, ($('#canvas-scroller').clientWidth - 40) / unit)));
   }).catch(showError);
@@ -322,11 +340,13 @@ document.querySelectorAll('[data-nudge-step]').forEach(button => button.addEvent
   state.nudgeStep = Number(button.dataset.nudgeStep);
   document.querySelectorAll('[data-nudge-step]').forEach(node => node.classList.toggle('selected', node === button));
 }));
-$('#delete-object').addEventListener('click', () => {
+function deleteSelected() {
   if (!selected()) return;
   state.objects = state.objects.filter(item => item.id !== state.selectedId); state.selectedId = null;
   commitHistory(); drawObjects(); renderInspector();
-});
+  setHint('Object deleted. Press Ctrl+Z to undo.');
+}
+$('#delete-object').addEventListener('click', deleteSelected);
 $('#duplicate-object').addEventListener('click', () => {
   const item = selected(); if (!item) return;
   const copy = createEditorObject({ ...item, id: crypto.randomUUID(), x: item.x + 12, y: item.y - 12, anchor: null, positionLocked: false });
@@ -347,9 +367,7 @@ async function addImageFile(file, type = 'photo') {
     canvas.getContext('2d').drawImage(bitmap, 0, 0);
     const id = crypto.randomUUID(); state.assets.set(id, canvas);
     const width = 140, height = width * canvas.height / canvas.width;
-    const page = await state.pdfJsDocument.getPage(state.pageIndex + 1);
-    const pageHeight = page.view[3] - page.view[1];
-    addObject(type, { x: 36, y: pageHeight - 36 }, { width, height, assetId: id });
+    addObject(type, { x: 36, y: state.visual.height - 36 }, { width, height, assetId: id });
     toast(type === 'signature' ? 'Signature added. Select it to position and size it.' : 'Photo added. Select it to position and size it.');
   } finally { bitmap.close?.(); }
 }
@@ -385,7 +403,7 @@ $('#clear-signature').addEventListener('click', () => {
 });
 $('#use-signature').addEventListener('click', async () => {
   if (!signatureInk) { toast('Draw your signature before using it.'); return; }
-  signatureCanvas.toBlob(async blob => {
+  cropToInk(signatureCanvas).toBlob(async blob => {
     if (!blob) { toast('The signature image could not be created.'); return; }
     try {
       const file = new File([blob], 'signature.png', { type: 'image/png' });
@@ -393,6 +411,41 @@ $('#use-signature').addEventListener('click', async () => {
     } catch (error) { showError(error); }
   }, 'image/png');
 });
+// Trims transparent margins so the signature image is only as large as the drawn ink.
+function cropToInk(canvas, padding = 12) {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+  let minX = width, minY = height, maxX = -1, maxY = -1;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (data[(y * width + x) * 4 + 3] === 0) continue;
+    if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+  }
+  if (maxX < 0) return canvas;
+  minX = Math.max(0, minX - padding); minY = Math.max(0, minY - padding);
+  maxX = Math.min(width - 1, maxX + padding); maxY = Math.min(height - 1, maxY + padding);
+  const cropped = document.createElement('canvas');
+  cropped.width = maxX - minX + 1; cropped.height = maxY - minY + 1;
+  cropped.getContext('2d').drawImage(canvas, minX, minY, cropped.width, cropped.height, 0, 0, cropped.width, cropped.height);
+  return cropped;
+}
+// Draws text the standard PDF font cannot encode (₹, Devanagari…) exactly like the preview,
+// as a PNG for pdf-export.js. The result is an image, so that text is not selectable.
+async function rasterizeText(text, placement) {
+  const pixelsPerPoint = 4;
+  const item = { text, fontSize: placement.fontSize, height: placement.height, color: placement.color ?? '#172b4d' };
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = `${item.fontSize * pixelsPerPoint}px Arial, Helvetica, sans-serif`;
+  const lines = textLines(text);
+  const widest = Math.max(...lines.map(line => measure.measureText(line).width)) / pixelsPerPoint;
+  const width = Math.max(1, widest + 1);
+  const height = Math.max(item.height, firstBaselineOffset(item) + (lines.length - 1) * item.fontSize * TEXT_LINE_HEIGHT + item.fontSize * 0.3);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(width * pixelsPerPoint); canvas.height = Math.ceil(height * pixelsPerPoint);
+  drawText(canvas.getContext('2d'), item, 0, 0, pixelsPerPoint);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('Text could not be prepared for the PDF.');
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), width: canvas.width / pixelsPerPoint, height: canvas.height / pixelsPerPoint };
+}
 async function openPdf(file) {
   if (!file) return;
   if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) throw new TypeError('Choose a PDF document.');
@@ -441,11 +494,10 @@ async function exportDocument() {
   if (!state.bytes || state.busy) return;
   state.busy = true; $('#export-pdf').disabled = true; $('#export-pdf').textContent = 'Preparing…';
   try {
-    const overlays = [];
+    const overlays = [], geometry = new Map();
     for (const item of state.objects) {
-      const placement = { type: item.type === 'signature' ? 'photo' : item.type, pageIndex: item.pageIndex,
-        text: item.text, fontSize: item.fontSize, strokeWidth: item.strokeWidth, color: item.color, rotation: item.rotation, anchor: item.anchor,
-        bounds: { x: item.x, y: item.y, width: item.width, height: item.height } };
+      if (!geometry.has(item.pageIndex)) geometry.set(item.pageIndex, pageGeometry(await state.pdfJsDocument.getPage(item.pageIndex + 1)));
+      const placement = editorObjectToPlacement(item, geometry.get(item.pageIndex));
       if (item.assetId && state.assets.has(item.assetId)) {
         const blob = await new Promise(resolve => state.assets.get(item.assetId).toBlob(resolve, 'image/png'));
         if (!blob) throw new Error('An inserted image could not be encoded.');
@@ -453,7 +505,7 @@ async function exportDocument() {
       }
       overlays.push(placement);
     }
-    const output = await exportPdf(state.bytes, { fields: state.fields, values: state.fieldValues, overlayPlacements: overlays });
+    const output = await exportPdf(state.bytes, { fields: state.fields, values: state.fieldValues, overlayPlacements: overlays, rasterizeText });
     const blob = new Blob([output], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
     const link = document.createElement('a'); link.href = url; link.download = 'signstudio-edited.pdf';
     document.body.append(link); link.click(); link.remove();
@@ -488,8 +540,14 @@ document.addEventListener('keydown', event => {
     event.preventDefault(); const amount = event.shiftKey ? 10 : 1;
     const delta = { ArrowUp:[0,amount], ArrowDown:[0,-amount], ArrowLeft:[-amount,0], ArrowRight:[amount,0] }[event.key];
     mutateSelected(item => nudgeEditorObject(item, ...delta));
+  } else if (state.selectedId && (event.key === 'Delete' || event.key === 'Backspace') && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName) && !document.activeElement.isContentEditable) {
+    event.preventDefault(); deleteSelected();
   } else if (event.key === 'Escape' && state.selectedId) {
     state.selectedId = null; drawObjects(); renderInspector();
   }
 });
-window.addEventListener('resize', () => { if (state.pdfJsDocument) renderPage().catch(showError); });
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (state.pdfJsDocument) renderPage().catch(showError); }, 150);
+});

@@ -50,7 +50,7 @@ export function resizeEditorObject(item, dimensions) {
   let x = item.x, y = item.y;
   if (item.anchor) {
     x = item.anchor.x - item.anchor.fx * width;
-    y = item.anchor.y - item.anchor.fy * height;
+    y = item.anchor.y - (1 - item.anchor.fy) * height;
   }
   return { ...item, x, y, width, height, lockAspect };
 }
@@ -58,7 +58,8 @@ export function setEditorAnchor(item, position = 'center') {
   const point = ANCHORS[position];
   if (!point) throw new TypeError('Choose a supported anchor position.');
   const [fx, fy] = point;
-  return { ...item, anchor: { position, fx, fy, x: item.x + item.width * fx, y: item.y + item.height * fy } };
+  // fy is measured from the visual top edge; editor space is y-up, so the top edge is y + height.
+  return { ...item, anchor: { position, fx, fy, x: item.x + item.width * fx, y: item.y + item.height * (1 - fy) } };
 }
 export function clearEditorAnchor(item) { return { ...item, anchor: null }; }
 export function setEditorPositionLock(item, locked) { return { ...item, positionLocked: Boolean(locked) }; }

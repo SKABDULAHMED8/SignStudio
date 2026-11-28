@@ -1,7 +1,8 @@
 import { applyFormValues } from './forms.js';
+import { MARK_SEGMENTS, TEXT_LINE_HEIGHT, isWinAnsiText, textLines } from './coords.js';
 
-export async function exportPdf(pdfBytes, { placements = [], textPlacements = [], overlayPlacements = [], fields = [], values = {}, flatten = false } = {}) {
-  const { PDFDocument, StandardFonts, rgb, degrees } = await import('pdf-lib');
+export async function exportPdf(pdfBytes, { placements = [], textPlacements = [], overlayPlacements = [], fields = [], values = {}, flatten = false, rasterizeText = null } = {}) {
+  const { PDFDocument, StandardFonts, rgb, degrees, LineCapStyle } = await import('pdf-lib');
   const document = await PDFDocument.load(pdfBytes);
   const form = document.getForm();
   applyFormValues(form, fields, values);
@@ -22,47 +23,39 @@ export async function exportPdf(pdfBytes, { placements = [], textPlacements = []
       page.drawImage(image,{x:placement.x,y:placement.y,width:placement.width??image.width/2,height:placement.height??image.height/2});
     } else page.drawText(String(placement.text ?? ''), { x: placement.x, y: placement.y, size: placement.fontSize, font: textFont, color: rgb(0.07, 0.09, 0.13), maxWidth: Math.max(1, page.getWidth() - placement.x - 12), lineHeight: placement.fontSize * 1.25 });
   }
-  for (const item of overlayPlacements) {
-    assertPage(document, item.pageIndex);
-    const page = document.getPage(item.pageIndex);
-    const b = item.bounds;
-    if (!b || ![b.x,b.y,b.width,b.height].every(Number.isFinite)) throw new TypeError('An overlay placement has invalid bounds.');
-    if (item.type === 'tick') {
-      const pivot = { x: item.anchor?.x ?? b.x + b.width / 2, y: item.anchor?.y ?? b.y + b.height / 2 };
-      const a = rotatePoint({ x: b.x + b.width*0.16, y: b.y + b.height*0.52 }, pivot, item.rotation);
-      const m = rotatePoint({ x: b.x + b.width*0.42, y: b.y + b.height*0.24 }, pivot, item.rotation);
-      const z = rotatePoint({ x: b.x + b.width*0.88, y: b.y + b.height*0.82 }, pivot, item.rotation);
-      page.drawLine({ start: a, end: m, thickness: item.strokeWidth ?? 1.8, color: parseColor(item.color, rgb) });
-      page.drawLine({ start: m, end: z, thickness: item.strokeWidth ?? 1.8, color: parseColor(item.color, rgb) });
-    } else if (item.type === 'cross') {
-      const pivot = { x: item.anchor?.x ?? b.x + b.width / 2, y: item.anchor?.y ?? b.y + b.height / 2 };
-      const a = rotatePoint({ x: b.x, y: b.y }, pivot, item.rotation);
-      const z = rotatePoint({ x: b.x+b.width, y: b.y+b.height }, pivot, item.rotation);
-      const c = rotatePoint({ x: b.x, y: b.y+b.height }, pivot, item.rotation);
-      const d = rotatePoint({ x: b.x+b.width, y: b.y }, pivot, item.rotation);
-      page.drawLine({ start: a, end: z, thickness: item.strokeWidth ?? 1.8, color: parseColor(item.color, rgb) });
-      page.drawLine({ start: c, end: d, thickness: item.strokeWidth ?? 1.8, color: parseColor(item.color, rgb) });
+  for (const raw of overlayPlacements) {
+    assertPage(document, raw.pageIndex);
+    const page = document.getPage(raw.pageIndex);
+    if (raw.type === 'character-grid') { await drawCharacterGrid(document, page, raw, textFont, rgb); continue; }
+    const item = resolvePlacement(raw);
+    const color = parseColor(item.color, rgb);
+    const rotate = degrees(item.rotation);
+    if (item.type === 'tick' || item.type === 'cross') {
+      for (const [start, end] of item.segments) page.drawLine({ start, end, thickness: item.strokeWidth ?? 1.8, color, lineCap: LineCapStyle.Round });
     } else if (item.type === 'text' || item.type === 'date') {
-      if(item.rasterizedPngBytes){const image=await document.embedPng(item.rasterizedPngBytes);page.drawImage(image,{x:b.x,y:b.y,width:b.width,height:b.height});}
-      else {
-        const origin = rotationOrigin(b, item.anchor, item.rotation);
-        page.drawText(String(item.text ?? ''), { x: origin.x, y: origin.y, size: item.fontSize ?? 11, font: textFont, color: parseColor(item.color, rgb), maxWidth: b.width, lineHeight: (item.fontSize ?? 11)*1.2, rotate: degrees(item.rotation ?? 0) });
-      }
-    } else if (item.type === 'character-grid') {
-      const cells = item.cells ?? [];
-      for (const cell of cells) {
-        if (!cell.character) continue;
-        const cb = cell.bounds;
-        const size = Math.min(item.fontSize ?? cb.height*0.72, cb.height*0.82);
-        const text = String(cell.character);
-        if(cell.rasterizedPngBytes){const image=await document.embedPng(cell.rasterizedPngBytes);page.drawImage(image,{x:cb.x,y:cb.y,width:cb.width,height:cb.height});}
-        else {const width = textFont.widthOfTextAtSize(text, size);page.drawText(text, { x: cb.x + Math.max(0,(cb.width-width)/2), y: cb.y + Math.max(0,(cb.height-size)/2), size, font: textFont, color: rgb(0.07,0.09,0.13), maxWidth: cb.width });}
+      const text = String(item.text ?? '');
+      const angle = item.rotation * Math.PI / 180;
+      if (item.rasterizedPngBytes || !isWinAnsiText(text)) {
+        let raster = item.rasterizedPngBytes ? { bytes: item.rasterizedPngBytes, width: item.width, height: item.height } : null;
+        if (!raster) {
+          if (typeof rasterizeText !== 'function') {
+            throw new Error('This text contains characters (such as ₹ or Hindi letters) that the standard PDF font cannot store as text. Open the document in the SignStudio PDF editor to export it as an image of the text.');
+          }
+          raster = await rasterizeText(text, item);
+        }
+        const image = await document.embedPng(raster.bytes);
+        const { x, y } = item.topLeft;
+        page.drawImage(image, { x: x + raster.height * Math.sin(angle), y: y - raster.height * Math.cos(angle), width: raster.width, height: raster.height, rotate });
+      } else {
+        textLines(text).forEach((line, index) => {
+          const offset = index * item.lineHeight;
+          page.drawText(line, { x: item.textOrigin.x + offset * Math.sin(angle), y: item.textOrigin.y - offset * Math.cos(angle), size: item.fontSize, font: textFont, color, rotate });
+        });
       }
     } else if (item.type === 'photo') {
       const bytes = item.bytes instanceof Uint8Array ? item.bytes : new Uint8Array(item.bytes ?? []);
       const image = item.mimeType === 'image/jpeg' ? await document.embedJpg(bytes) : await document.embedPng(bytes);
-      const origin = rotationOrigin(b, item.anchor, item.rotation);
-      page.drawImage(image, { x: origin.x, y: origin.y, width: b.width, height: b.height, rotate: degrees(item.rotation ?? 0) });
+      page.drawImage(image, { x: item.origin.x, y: item.origin.y, width: item.width, height: item.height, rotate });
     } else {
       throw new TypeError(`Unsupported overlay placement type: ${item.type}`);
     }
@@ -78,27 +71,37 @@ function parseColor(value, rgb) {
   return rgb(parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255, parseInt(hex.slice(4, 6), 16) / 255);
 }
 
-function rotationOrigin(bounds, anchor, rotation) {
-  const angle = (Number(rotation) || 0) * Math.PI / 180;
-  const fx = anchor?.fx ?? 0.5;
-  const fy = anchor?.fy ?? 0.5;
-  const ax = anchor?.x ?? bounds.x + bounds.width * fx;
-  const ay = anchor?.y ?? bounds.y + bounds.height * fy;
-  const localX = bounds.width * fx;
-  const localY = bounds.height * fy;
+// Accepts placements from coords.editorObjectToPlacement() (with origin) or simple
+// unrotated placements with PDF-space bounds.
+function resolvePlacement(item) {
+  if (item.origin) return { ...item, rotation: item.rotation ?? 0 };
+  const b = item.bounds;
+  if (!b || ![b.x, b.y, b.width, b.height].every(Number.isFinite)) throw new TypeError('An overlay placement has invalid bounds.');
+  const fontSize = item.fontSize ?? 11;
+  const top = b.y + b.height;
   return {
-    x: ax - (Math.cos(angle) * localX - Math.sin(angle) * localY),
-    y: ay - (Math.sin(angle) * localX + Math.cos(angle) * localY)
+    ...item, rotation: 0, width: b.width, height: b.height,
+    origin: { x: b.x, y: b.y }, topLeft: { x: b.x, y: top },
+    fontSize, lineHeight: fontSize * TEXT_LINE_HEIGHT,
+    textOrigin: { x: b.x, y: top - Math.min(b.height, fontSize) },
+    segments: (MARK_SEGMENTS[item.type] ?? []).map(segment => segment.map(([fx, fy]) => ({ x: b.x + fx * b.width, y: top - fy * b.height })))
   };
 }
 
-function rotatePoint(point, pivot, rotation) {
-  const angle = (Number(rotation) || 0) * Math.PI / 180;
-  const dx = point.x - pivot.x, dy = point.y - pivot.y;
-  return {
-    x: pivot.x + dx * Math.cos(angle) - dy * Math.sin(angle),
-    y: pivot.y + dx * Math.sin(angle) + dy * Math.cos(angle)
-  };
+async function drawCharacterGrid(document, page, item, textFont, rgb) {
+  for (const cell of item.cells ?? []) {
+    if (!cell.character) continue;
+    const cb = cell.bounds;
+    const size = Math.min(item.fontSize ?? cb.height * 0.72, cb.height * 0.82);
+    const text = String(cell.character);
+    if (cell.rasterizedPngBytes) {
+      const image = await document.embedPng(cell.rasterizedPngBytes);
+      page.drawImage(image, { x: cb.x, y: cb.y, width: cb.width, height: cb.height });
+    } else {
+      const width = textFont.widthOfTextAtSize(text, size);
+      page.drawText(text, { x: cb.x + Math.max(0, (cb.width - width) / 2), y: cb.y + Math.max(0, (cb.height - size) / 2), size, font: textFont, color: rgb(0.07, 0.09, 0.13), maxWidth: cb.width });
+    }
+  }
 }
 
 function assertPage(document, pageIndex) {

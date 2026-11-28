@@ -21,8 +21,9 @@ test('moving an anchored object moves its reference point by the same delta', ()
 test('resizing preserves the anchored page coordinate and aspect ratio', () => {
   const anchored = setEditorAnchor(photo(), 'bottom-right'), resized = resizeEditorObject(anchored, { width: 70, height: 40 });
   assert.deepEqual([resized.width, resized.height], [70, 45]);
-  assert.deepEqual([resized.anchor.x, resized.anchor.y], [240, 290]);
-  assert.deepEqual([resized.x, resized.y], [170, 245]);
+  // bottom-right is the visual bottom-right corner (x + width, y) in y-up editor space.
+  assert.deepEqual([resized.anchor.x, resized.anchor.y], [240, 200]);
+  assert.deepEqual([resized.x, resized.y], [170, 200]);
 });
 test('position lock prevents drag and nudge without losing the anchor', () => {
   const locked = setEditorPositionLock(setEditorAnchor(photo()), true);
