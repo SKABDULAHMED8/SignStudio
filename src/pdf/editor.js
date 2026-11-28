@@ -292,7 +292,9 @@ $('#prop-width').addEventListener('change', event => {
 $('#prop-height').addEventListener('change', event => {
   const item = selected(); if (!item) return;
   const height = convertLength(Number(event.target.value), $('#prop-unit').value, 'pt');
-  mutateSelected(value => resizeEditorObject(value, { width: value.width, height, lockAspect: $('#prop-lock-ratio').checked }));
+  const lockAspect = $('#prop-lock-ratio').checked;
+  const width = lockAspect ? height * (item.width / item.height) : item.width;
+  mutateSelected(value => resizeEditorObject(value, { width, height, lockAspect }));
 });
 $('#prop-x').addEventListener('change', event => mutateSelected(item => moveEditorObject(item, Number(event.target.value) - item.x, 0)));
 $('#prop-y').addEventListener('change', event => mutateSelected(item => moveEditorObject(item, 0, Number(event.target.value) - item.y)));
@@ -428,7 +430,7 @@ async function exportDocument() {
     const overlays = [];
     for (const item of state.objects) {
       const placement = { type: item.type === 'signature' ? 'photo' : item.type, pageIndex: item.pageIndex,
-        text: item.text, fontSize: item.fontSize, strokeWidth: item.strokeWidth,
+        text: item.text, fontSize: item.fontSize, strokeWidth: item.strokeWidth, color: item.color, rotation: item.rotation, anchor: item.anchor,
         bounds: { x: item.x, y: item.y, width: item.width, height: item.height } };
       if (item.assetId && state.assets.has(item.assetId)) {
         const blob = await new Promise(resolve => state.assets.get(item.assetId).toBlob(resolve, 'image/png'));

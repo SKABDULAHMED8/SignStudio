@@ -25,7 +25,7 @@ export function createEditorObject(input) {
     rotation: finite(input.rotation ?? 0, 'rotation'),
     color: input.color ?? '#172b4d', fontSize: positive(input.fontSize ?? 12, 'fontSize'),
     text: String(input.text ?? ''), assetId: input.assetId ?? null, strokeWidth: positive(input.strokeWidth ?? 1.8, 'strokeWidth'),
-    lockAspect: input.lockAspect !== false, positionLocked: Boolean(input.positionLocked), anchor: null
+    lockAspect: input.lockAspect ?? (input.type === 'photo' || input.type === 'signature'), positionLocked: Boolean(input.positionLocked), anchor: null
   };
   if (input.anchor) {
     const a = input.anchor;

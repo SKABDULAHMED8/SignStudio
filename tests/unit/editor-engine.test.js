@@ -72,3 +72,11 @@ test('viewport coordinate mapping handles a PDF.js viewport transform', () => {
 test('PDF rectangles are clamped without changing their requested dimensions unnecessarily', () => {
   assert.deepEqual(clampPdfRect({ x: -10, y: 790, width: 100, height: 30 }, 612, 792), { x: 0, y: 762, width: 100, height: 30 });
 });
+
+test('text boxes default to independent dimensions while images preserve aspect ratio', () => {
+  const text = createEditorObject({ id: 'text-1', type: 'text', pageIndex: 0, x: 0, y: 0, width: 100, height: 20 });
+  const image = createEditorObject({ id: 'image-1', type: 'photo', pageIndex: 0, x: 0, y: 0, width: 100, height: 50, assetId: 'asset-1' });
+  assert.equal(text.lockAspect, false);
+  assert.equal(image.lockAspect, true);
+  assert.equal(image.assetId, 'asset-1');
+});
