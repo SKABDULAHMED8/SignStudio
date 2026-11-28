@@ -39,6 +39,7 @@ test('runtime source has no persistent storage or remote upload APIs', async () 
   const files = [
     'src/main.js', 'src/platform/file-io.js', 'src/platform/worker-client.js', 'src/signature/signature-pad.js',
     'src/pdf/simple-pdf-filler.js', 'src/pdf/forms.js', 'src/pdf/pdf-export.js',
+    'src/pdf/editor-model.js', 'src/pdf/editor-history.js', 'src/pdf/editor-geometry.js',
     'src/pdf/pdf-module.js'
   ];
   for (const path of files) assert.doesNotMatch(await read(path), forbidden, path);
