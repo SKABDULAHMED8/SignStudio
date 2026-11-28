@@ -24,7 +24,7 @@ export function createEditorObject(input) {
     width: positive(input.width, 'width'), height: positive(input.height, 'height'),
     rotation: finite(input.rotation ?? 0, 'rotation'),
     color: input.color ?? '#172b4d', fontSize: positive(input.fontSize ?? 12, 'fontSize'),
-    text: String(input.text ?? ''), strokeWidth: positive(input.strokeWidth ?? 1.8, 'strokeWidth'),
+    text: String(input.text ?? ''), assetId: input.assetId ?? null, strokeWidth: positive(input.strokeWidth ?? 1.8, 'strokeWidth'),
     lockAspect: input.lockAspect !== false, positionLocked: Boolean(input.positionLocked), anchor: null
   };
   if (input.anchor) {

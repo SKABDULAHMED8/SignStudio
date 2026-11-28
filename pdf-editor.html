@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b2d">
+  <meta name="description" content="Edit PDF documents locally with precise text, image, signature and mark placement.">
+  <title>PDF Editor | SignStudio</title>
+  <link rel="icon" href="/SignStudio/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/SignStudio/styles/pdf-editor.css">
+</head>
+<body class="editor-page">
+  <header class="editor-topbar">
+    <a class="editor-brand" href="/SignStudio/" aria-label="SignStudio home">SignStudio<span>.</span></a>
+    <div class="document-title"><strong id="document-name">PDF Editor</strong><span id="document-status">No document open</span></div>
+    <div class="top-actions">
+      <button class="icon-button" id="close-document" type="button" disabled aria-label="Close document" title="Close document">×</button>
+      <button class="primary-button" id="export-pdf" type="button" disabled>Export PDF</button>
+    </div>
+  </header>
+
+  <main class="editor-app">
+    <section class="upload-screen" id="upload-screen">
+      <div class="upload-panel" id="pdf-drop-zone">
+        <div class="upload-mark" aria-hidden="true">PDF</div>
+        <p class="eyebrow">PRIVATE DOCUMENT WORKSPACE</p>
+        <h1>Make every placement precise.</h1>
+        <p class="upload-copy">Open a PDF to add text, marks, photos and handwritten signatures. All processing stays in this browser session.</p>
+        <input id="pdf-file" type="file" accept="application/pdf,.pdf" aria-label="Choose a PDF document">
+        <button class="primary-button upload-button" id="choose-pdf" type="button">Choose PDF</button>
+        <p class="file-note">PDF only · Maximum 40 MB · No account or upload</p>
+      </div>
+    </section>
+
+    <section class="workspace is-hidden" id="workspace" aria-label="PDF editing workspace">
+      <aside class="page-rail" id="page-rail" aria-label="PDF pages">
+        <div class="panel-heading"><span>Pages</span><span id="page-count">0</span></div>
+        <div class="page-list" id="page-list"></div>
+      </aside>
+
+      <section class="document-workspace">
+        <div class="tool-row" role="toolbar" aria-label="PDF editing tools">
+          <div class="tool-group">
+            <button class="tool-button" id="undo" type="button" disabled title="Undo (Ctrl+Z)" aria-label="Undo"><span>↶</span></button>
+            <button class="tool-button" id="redo" type="button" disabled title="Redo (Ctrl+Y)" aria-label="Redo"><span>↷</span></button>
+          </div>
+          <span class="tool-separator"></span>
+          <div class="tool-group" id="editing-tools">
+            <button class="tool-button active" data-tool="select" type="button" aria-pressed="true"><span>↖</span><small>Select</small></button>
+            <button class="tool-button" data-tool="text" type="button" aria-pressed="false"><span>T</span><small>Text</small></button>
+            <button class="tool-button" data-tool="tick" type="button" aria-pressed="false"><span>✓</span><small>Tick</small></button>
+            <button class="tool-button" data-tool="cross" type="button" aria-pressed="false"><span>×</span><small>Cross</small></button>
+            <button class="tool-button" id="add-photo" type="button"><span>▧</span><small>Photo</small></button>
+            <button class="tool-button" id="add-signature" type="button"><span>✎</span><small>Signature</small></button>
+            <input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          </div>
+          <div class="zoom-controls" aria-label="PDF zoom controls">
+            <button class="tool-button compact" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+            <output id="zoom-value">100%</output>
+            <button class="tool-button compact" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+            <button class="zoom-preset" id="zoom-100" type="button">100%</button>
+            <button class="zoom-preset optional-zoom" id="fit-width" type="button">Fit width</button>
+            <button class="zoom-preset optional-zoom" id="fit-page" type="button">Fit page</button>
+          </div>
+        </div>
+
+        <div class="canvas-scroller" id="canvas-scroller">
+          <div class="canvas-stage" id="canvas-stage">
+            <canvas id="pdf-canvas" aria-label="Rendered PDF page"></canvas>
+            <canvas id="object-canvas" aria-label="Editable PDF objects. Use the selection tool to select and move an object."></canvas>
+          </div>
+        </div>
+        <div class="workspace-footer">
+          <span id="page-indicator">Page 0 of 0</span>
+          <span id="workspace-hint" aria-live="polite">Choose a tool, then select the page.</span>
+          <button class="text-button" id="toggle-properties" type="button" aria-expanded="false">Properties</button>
+        </div>
+      </section>
+
+      <aside class="inspector" id="inspector" aria-label="Properties and document fields">
+        <section class="inspector-section">
+          <div class="panel-heading"><span>Selected object</span><span id="selection-type">None</span></div>
+          <p class="empty-selection" id="empty-selection">Select an object on the page to edit its properties.</p>
+          <div id="object-properties" class="is-hidden">
+            <label class="field-label">Text content
+              <textarea id="prop-text" rows="2" maxlength="1000"></textarea>
+            </label>
+            <div class="field-grid">
+              <label class="field-label">Font size
+                <input id="prop-font-size" type="number" min="1" max="240" step="0.5" value="12">
+              </label>
+              <label class="field-label">Colour
+                <input id="prop-color" type="color" value="#172b4d">
+              </label>
+              <label class="field-label">Width
+                <input id="prop-width" type="number" min="0.1" step="0.5">
+              </label>
+              <label class="field-label">Height
+                <input id="prop-height" type="number" min="0.1" step="0.5">
+              </label>
+              <label class="field-label">Unit
+                <select id="prop-unit"><option value="pt">pt</option><option value="mm">mm</option><option value="in">in</option></select>
+              </label>
+              <label class="field-label">Rotation
+                <input id="prop-rotation" type="number" min="-360" max="360" step="1" value="0">
+              </label>
+            </div>
+            <label class="check-line"><input id="prop-lock-ratio" type="checkbox" checked> Keep aspect ratio</label>
+            <div class="property-divider"></div>
+            <div class="panel-heading"><span>Position</span><span class="unit-note">PDF points</span></div>
+            <div class="field-grid">
+              <label class="field-label">X
+                <input id="prop-x" type="number" step="0.1">
+              </label>
+              <label class="field-label">Y
+                <input id="prop-y" type="number" step="0.1">
+              </label>
+            </div>
+            <div class="move-pad" aria-label="Nudge selected object">
+              <span></span><button data-nudge="0,1" type="button" aria-label="Move up">↑</button><span></span>
+              <button data-nudge="-1,0" type="button" aria-label="Move left">←</button><span class="move-centre">MOVE</span><button data-nudge="1,0" type="button" aria-label="Move right">→</button>
+              <span></span><button data-nudge="0,-1" type="button" aria-label="Move down">↓</button><span></span>
+            </div>
+            <div class="nudge-options"><button data-nudge-step="1" class="selected" type="button">1 pt</button><button data-nudge-step="10" type="button">10 pt</button></div>
+            <div class="property-divider"></div>
+            <label class="field-label">Anchor reference
+              <select id="prop-anchor">
+                <option value="">Unanchored</option>
+                <option value="top-left">Top left</option><option value="top-center">Top centre</option><option value="top-right">Top right</option>
+                <option value="center-left">Centre left</option><option value="center">Centre</option><option value="center-right">Centre right</option>
+                <option value="bottom-left">Bottom left</option><option value="bottom-center">Bottom centre</option><option value="bottom-right">Bottom right</option>
+              </select>
+            </label>
+            <label class="check-line"><input id="prop-position-lock" type="checkbox"> Lock movement</label>
+            <div class="object-actions">
+              <button class="secondary-button" id="duplicate-object" type="button">Duplicate</button>
+              <button class="danger-button" id="delete-object" type="button">Delete object</button>
+            </div>
+          </div>
+        </section>
+        <section class="inspector-section form-fields-section">
+          <div class="panel-heading"><span>Interactive PDF fields</span></div>
+          <div id="interactive-fields"><p class="muted-copy">Open a PDF to inspect its form fields.</p></div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <dialog class="signature-dialog" id="signature-dialog">
+    <form method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">SIGNATURE</p><h2>Create handwritten signature</h2></div><button class="dialog-close" value="cancel" aria-label="Close signature dialog">×</button></div>
+      <p>Draw with a mouse, finger or stylus. The signature remains in memory until you close the document.</p>
+      <canvas id="signature-pad" width="1000" height="300" aria-label="Signature drawing area"></canvas>
+      <div class="dialog-actions"><button class="secondary-button" id="clear-signature" type="button">Clear</button><span></span><button class="secondary-button" value="cancel">Cancel</button><button class="primary-button" id="use-signature" type="button">Use signature</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/SignStudio/src/pdf/editor.js"></script>
+</body>
+</html>
