@@ -62,6 +62,8 @@ function drawObjects() {
   for (const item of state.objects.filter(value => value.pageIndex === state.pageIndex)) {
     const b = objectBounds(item);
     ctx.save();
+    const pivot = item.anchor ? state.viewport.convertToViewportPoint(item.anchor.x, item.anchor.y) : [b.x + b.width / 2, b.y + b.height / 2];
+    ctx.translate(pivot[0], pivot[1]); ctx.rotate((item.rotation || 0) * Math.PI / 180); ctx.translate(-pivot[0], -pivot[1]);
     if (item.type === 'text') {
       ctx.fillStyle = item.color;
       ctx.font = `${Math.max(1, item.fontSize * state.scale)}px Arial, sans-serif`;
@@ -197,14 +199,26 @@ function pointerPoint(event) {
   const rect = objectCanvas.getBoundingClientRect();
   return { x: event.clientX - rect.left, y: event.clientY - rect.top };
 }
+function rotateScreenPoint(point, pivot, angle) {
+  const dx = point.x - pivot.x, dy = point.y - pivot.y, c = Math.cos(angle), s = Math.sin(angle);
+  return { x: pivot.x + dx * c - dy * s, y: pivot.y + dx * s + dy * c };
+}
+function objectPivot(item, bounds) {
+  const anchor = item.anchor ? state.viewport.convertToViewportPoint(item.anchor.x, item.anchor.y) : [bounds.x + bounds.width / 2, bounds.y + bounds.height / 2];
+  return { x: anchor[0], y: anchor[1] };
+}
 function findObjectAt(point) {
   return [...state.objects].reverse().find(item => item.pageIndex === state.pageIndex && (() => {
-    const b = objectBounds(item); return point.x >= b.x && point.x <= b.x + b.width && point.y >= b.y && point.y <= b.y + b.height;
+    const b = objectBounds(item), pivot = objectPivot(item, b);
+    const local = rotateScreenPoint(point, pivot, -(item.rotation || 0) * Math.PI / 180);
+    return local.x >= b.x && local.x <= b.x + b.width && local.y >= b.y && local.y <= b.y + b.height;
   })()) ?? null;
 }
 function isResizeHandle(item, point) {
-  const b = objectBounds(item), threshold = 13;
-  return Math.abs(point.x - (b.x + b.width)) <= threshold && Math.abs(point.y - (b.y + b.height)) <= threshold;
+  const b = objectBounds(item), pivot = objectPivot(item, b), angle = (item.rotation || 0) * Math.PI / 180;
+  const handle = rotateScreenPoint({ x: b.x + b.width, y: b.y + b.height }, pivot, angle);
+  const threshold = 13;
+  return Math.abs(point.x - handle.x) <= threshold && Math.abs(point.y - handle.y) <= threshold;
 }
 objectCanvas.addEventListener('pointerdown', event => {
   if (!state.viewport || state.busy) return;

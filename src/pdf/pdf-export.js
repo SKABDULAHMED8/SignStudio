@@ -45,7 +45,7 @@ export async function exportPdf(pdfBytes, { placements = [], textPlacements = []
     } else if (item.type === 'text' || item.type === 'date') {
       if(item.rasterizedPngBytes){const image=await document.embedPng(item.rasterizedPngBytes);page.drawImage(image,{x:b.x,y:b.y,width:b.width,height:b.height});}
       else {
-        const origin = rotationOrigin({ ...b, height: item.fontSize ?? 11 }, item.anchor, item.rotation);
+        const origin = rotationOrigin(b, item.anchor, item.rotation);
         page.drawText(String(item.text ?? ''), { x: origin.x, y: origin.y, size: item.fontSize ?? 11, font: textFont, color: parseColor(item.color, rgb), maxWidth: b.width, lineHeight: (item.fontSize ?? 11)*1.2, rotate: degrees(item.rotation ?? 0) });
       }
     } else if (item.type === 'character-grid') {

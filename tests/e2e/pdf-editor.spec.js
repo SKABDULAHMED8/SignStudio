@@ -25,6 +25,8 @@ test('new editor opens a PDF and exposes responsive zoom and editing controls', 
   await page.locator('#prop-font-size').fill('18');
   await page.locator('#prop-font-size').dispatchEvent('change');
   await page.locator('#prop-anchor').selectOption('center');
+  await page.locator('#prop-rotation').fill('18');
+  await page.locator('#prop-rotation').dispatchEvent('change');
   await page.locator('#prop-position-lock').check();
   await expect(page.locator('#prop-anchor')).toHaveValue('center');
   await page.getByRole('button', { name: 'Undo' }).click();
