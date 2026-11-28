@@ -1,15 +1,32 @@
-// Deployment-readiness acceptance tests (Phase 1). Written before the fixes.
+// Deployment-readiness acceptance tests. Written before the fixes.
+// The PDF tool is the PDF editor (pdf-editor.html); the old in-page PDF filler is retired.
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
-import { openCleanerWithImage, openPdfEditor, overlayInk } from './fixtures.js';
+import { openCleanerWithImage, openEditor, createPdf, canvasInkBox } from './fixtures.js';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
 const mainNav = page => page.getByRole('navigation', { name: /main/i });
 const navItem = (page, name) => mainNav(page).locator(':is(a, button)', { hasText: name });
 const homeHeading = page => page.getByRole('heading', { name: /work with your files/i });
-const pdfHeading = page => page.getByRole('heading', { name: /fill and edit pdf documents/i });
+const cleanerHeading = page => page.getByRole('heading', { name: /clean an image and export a transparent png/i });
+const editorHeading = page => page.getByRole('heading', { name: /make every placement precise/i });
+const objectInk = page => canvasInkBox(page, '#object-canvas');
+
+async function placeWithTool(page, tool, position = { x: 120, y: 150 }) {
+  await page.locator(`[data-tool="${tool}"]`).click();
+  await page.locator('#object-canvas').click({ position });
+  await expect.poll(() => objectInk(page)).not.toBeNull();
+}
+
+async function exportBytes(page) {
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export PDF' }).click();
+  const download = await downloadPromise;
+  return readFile(await download.path());
+}
 
 test.describe('mobile layout at 390 px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -41,8 +58,7 @@ test('slider percentage label updates while dragging', async ({ page }) => {
   const box = await slider.boundingBox();
   expect(box).not.toBeNull();
   const y = box.y + box.height / 2;
-  const startX = box.x + box.width * ((58 - 10) / (95 - 10));
-  await page.mouse.move(startX, y);
+  await page.mouse.move(box.x + box.width * ((58 - 10) / (95 - 10)), y);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.95, y, { steps: 6 });
   const during = await page.locator('#threshold-value').textContent();
@@ -64,94 +80,139 @@ test('cancelling the PNG save shows a cancelled message', async ({ page }) => {
   await expect(page.locator('#toast-region')).not.toContainText(/ready/i);
 });
 
-test('exported signature is cropped to the drawn ink, not the whole 1000 x 300 pad', async ({ page }) => {
-  await openPdfEditor(page);
-  await page.getByRole('button', { name: /create handwritten signature/i }).click();
-  const pad = page.getByLabel(/draw your signature/i);
-  const bounds = await pad.boundingBox();
-  await page.mouse.move(bounds.x + 30, bounds.y + 60);
-  await page.mouse.down();
-  await page.mouse.move(bounds.x + 80, bounds.y + 40, { steps: 5 });
-  await page.mouse.move(bounds.x + 130, bounds.y + 70, { steps: 5 });
-  await page.mouse.up();
-  await page.getByRole('button', { name: /use signature/i }).click();
-  await page.getByRole('button', { name: /prepare final pdf/i }).click();
-  await expect(page.locator('#pdf-final')).toBeVisible();
-  const base64 = await page.evaluate(async () => {
-    const response = await fetch(document.querySelector('#pdf-final-preview').src);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    let binary = '';
-    for (const byte of bytes) binary += String.fromCharCode(byte);
-    return btoa(binary);
+test.describe('PDF editor', () => {
+  test('exported signature is cropped to the drawn ink, not the whole 1000 x 300 pad', async ({ page }) => {
+    await openEditor(page);
+    await page.getByRole('button', { name: /signature/i }).first().click();
+    const pad = page.locator('#signature-pad');
+    const bounds = await pad.boundingBox();
+    await page.mouse.move(bounds.x + 30, bounds.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + 80, bounds.y + 40, { steps: 5 });
+    await page.mouse.move(bounds.x + 130, bounds.y + 70, { steps: 5 });
+    await page.mouse.up();
+    await page.getByRole('button', { name: /use signature/i }).click();
+    await expect.poll(() => objectInk(page)).not.toBeNull();
+    const document = await PDFDocument.load(await exportBytes(page));
+    const images = document.context.enumerateIndirectObjects()
+      .map(([, object]) => object)
+      .filter(object => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype'))?.toString() === '/Image')
+      .map(object => ({ width: object.dict.get(PDFName.of('Width')).asNumber(), height: object.dict.get(PDFName.of('Height')).asNumber() }));
+    expect(images.length).toBeGreaterThan(0);
+    const signature = images.reduce((a, b) => (b.width > a.width ? b : a));
+    expect(signature.width).toBeLessThan(1000);
+    expect(signature.height).toBeLessThan(300);
   });
-  const document = await PDFDocument.load(Buffer.from(base64, 'base64'));
-  const images = document.context.enumerateIndirectObjects()
-    .map(([, object]) => object)
-    .filter(object => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype'))?.toString() === '/Image')
-    .map(object => ({ width: object.dict.get(PDFName.of('Width')).asNumber(), height: object.dict.get(PDFName.of('Height')).asNumber() }));
-  expect(images.length).toBeGreaterThan(0);
-  const signature = images.reduce((a, b) => (b.width > a.width ? b : a));
-  expect(signature.width).toBeLessThan(1000);
-  expect(signature.height).toBeLessThan(300);
-});
 
-test.describe('placed items can be removed', () => {
-  async function placeTick(page) {
-    await page.locator('[data-mark="tick"]').click();
-    const overlay = page.locator('#pdf-overlay');
-    await overlay.click({ position: { x: 100, y: 100 } });
-    await expect.poll(() => overlayInk(page)).toBeGreaterThan(0);
-    await overlay.click({ position: { x: 110, y: 110 } });
-  }
-
-  test('with the Delete key', async ({ page }) => {
-    await openPdfEditor(page);
-    await placeTick(page);
+  test('a selected object is removed with the Delete key', async ({ page }) => {
+    await openEditor(page);
+    await placeWithTool(page, 'tick');
     await page.keyboard.press('Delete');
-    await expect.poll(() => overlayInk(page)).toBe(0);
+    await expect.poll(() => objectInk(page)).toBeNull();
   });
 
-  test('with an accessible remove (×) button', async ({ page }) => {
-    await openPdfEditor(page);
-    await placeTick(page);
-    const remove = page.locator('#pdf-layout').getByRole('button', { name: /remove/i });
+  test('a selected object is removed with the accessible Delete object button', async ({ page }) => {
+    await openEditor(page);
+    await placeWithTool(page, 'tick');
+    const remove = page.getByRole('button', { name: /delete object/i });
     await expect(remove).toBeVisible();
     await remove.click();
-    await expect.poll(() => overlayInk(page)).toBe(0);
+    await expect.poll(() => objectInk(page)).toBeNull();
   });
+
+  test('₹ and Hindi text export without an error', async ({ page }) => {
+    await openEditor(page);
+    await placeWithTool(page, 'text');
+    await page.locator('#prop-text').fill('Fee ₹500 नाम');
+    await page.locator('#prop-text').dispatchEvent('change');
+    await page.getByRole('button', { name: 'Export PDF' }).click();
+    await expect(page.locator('#toast')).toContainText(/pdf exported/i);
+  });
+
+  // Re-opens the exported PDF in the editor and compares where the ink lands with the preview.
+  for (const { label, rotation, itemRotation } of [
+    { label: 'unrotated page', rotation: 0, itemRotation: 0 },
+    { label: 'page with /Rotate 90', rotation: 90, itemRotation: 0 },
+    { label: 'object rotated 30 degrees', rotation: 0, itemRotation: 30 }
+  ]) {
+    test(`exported text lands where the preview shows it (${label})`, async ({ page }) => {
+      await openEditor(page, await createPdf({ rotation, blank: true }), 'blank.pdf');
+      await placeWithTool(page, 'text');
+      if (itemRotation) {
+        await page.locator('#prop-rotation').fill(String(itemRotation));
+        await page.locator('#prop-rotation').dispatchEvent('change');
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(100);
+      const preview = await objectInk(page);
+      expect(preview).not.toBeNull();
+      const exported = await exportBytes(page);
+      await page.locator('#pdf-file').setInputFiles({ name: 'exported.pdf', mimeType: 'application/pdf', buffer: exported });
+      await expect(page.locator('#document-name')).toHaveText('exported.pdf');
+      await page.waitForTimeout(300);
+      const rendered = await canvasInkBox(page, '#pdf-canvas', { darkOnly: true });
+      expect(rendered, 'exported ink is visible').not.toBeNull();
+      const centre = box => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      const [a, b] = [centre(preview), centre(rendered)];
+      expect(Math.abs(a.x - b.x), `centre x preview ${a.x} vs export ${b.x}`).toBeLessThanOrEqual(4);
+      expect(Math.abs(a.y - b.y), `centre y preview ${a.y} vs export ${b.y}`).toBeLessThanOrEqual(4);
+      expect(Math.abs(preview.width - rendered.width), `width ${preview.width} vs ${rendered.width}`).toBeLessThanOrEqual(Math.max(5, preview.width * 0.2));
+      expect(Math.abs(preview.height - rendered.height), `height ${preview.height} vs ${rendered.height}`).toBeLessThanOrEqual(Math.max(5, preview.height * 0.2));
+    });
+  }
 });
 
-test.describe('hash routes', () => {
-  test('#pdf opens the PDF tool directly', async ({ page }) => {
+test.describe('navigation and routes', () => {
+  test('#pdf opens the PDF editor', async ({ page }) => {
     await page.goto('./#pdf');
-    await expect(pdfHeading(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/SignStudio\/pdf-editor\.html$/);
+    await expect(editorHeading(page)).toBeVisible();
+  });
+
+  test('#cleaner opens the image cleaner directly', async ({ page }) => {
+    await page.goto('./#cleaner');
+    await expect(cleanerHeading(page)).toBeVisible();
     await expect(homeHeading(page)).toBeHidden();
   });
 
-  test('browser Back returns to Home', async ({ page }) => {
+  test('menu link opens the PDF editor and browser Back returns to Home', async ({ page }) => {
     await page.goto('./');
-    await navItem(page, /pdf filler/i).click();
-    await expect(pdfHeading(page)).toBeVisible();
-    await expect(page).toHaveURL(/#pdf$/);
+    await navItem(page, /pdf/i).click();
+    await expect(editorHeading(page)).toBeVisible();
     await page.goBack();
     await expect(homeHeading(page)).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/SignStudio/');
   });
 
-  test('logo link returns to Home', async ({ page }) => {
+  test('Back from the image cleaner returns to Home, and the logo link goes Home', async ({ page }) => {
     await page.goto('./');
-    await navItem(page, /pdf filler/i).click();
-    await expect(pdfHeading(page)).toBeVisible();
+    await navItem(page, /image/i).click();
+    await expect(cleanerHeading(page)).toBeVisible();
+    await expect(page).toHaveURL(/#cleaner$/);
+    await page.goBack();
+    await expect(homeHeading(page)).toBeVisible();
+    await navItem(page, /image/i).click();
+    await page.getByRole('link', { name: /signstudio/i }).first().click();
+    await expect(homeHeading(page)).toBeVisible();
+  });
+
+  test('the editor logo link returns to Home', async ({ page }) => {
+    await page.goto('pdf-editor.html');
     await page.getByRole('link', { name: /signstudio/i }).first().click();
     await expect(homeHeading(page)).toBeVisible();
   });
 });
 
 test.describe('accessibility (axe-core)', () => {
-  for (const view of ['home', 'cleaner', 'pdf']) {
-    test(`no serious or critical issues on the ${view} view`, async ({ page }) => {
-      await page.goto('./');
-      if (view !== 'home') await navItem(page, view === 'pdf' ? /pdf filler/i : /image/i).click();
+  const views = [
+    { name: 'Home', open: page => page.goto('./') },
+    { name: 'image cleaner', open: page => page.goto('./').then(() => navItem(page, /image/i).click()) },
+    { name: 'PDF editor (no document)', open: page => page.goto('pdf-editor.html') },
+    { name: 'PDF editor (document open)', open: page => openEditor(page) }
+  ];
+  for (const view of views) {
+    test(`no serious or critical issues: ${view.name}`, async ({ page }) => {
+      await view.open(page);
       await page.addScriptTag({ path: AXE_PATH });
       const violations = await page.evaluate(async () => {
         const result = await window.axe.run(document);

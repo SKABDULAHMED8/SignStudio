@@ -76,28 +76,20 @@ async function createPdfFixture() {
   return Buffer.from(await document.save());
 }
 
-test('PDF filler creates a handwritten signature, places it and exports the signed PDF', async ({ page }) => {
+test('PDF editor creates a handwritten signature, places it and exports the signed PDF', async ({ page }) => {
   await page.goto('./');
   await page.locator('[data-open="pdf"]').click();
-  await expect(page.getByRole('heading', { name: /fill and edit pdf documents/i })).toBeVisible();
-  const pdfPicker = page.getByLabel(/choose pdf/i);
+  await expect(page.getByRole('heading', { name: /make every placement precise/i })).toBeVisible();
+  const pdfPicker = page.getByLabel(/choose a pdf document/i);
   await expect(pdfPicker).toHaveAttribute('accept', /application\/pdf/);
-  await pdfPicker.setInputFiles({
-    name: 'signstudio-test.pdf',
-    mimeType: 'application/pdf',
-    buffer: await createPdfFixture()
-  });
-  await expect(page.locator('#pdf-layout')).toBeVisible();
-  await expect(page.getByRole('button', { name: /create handwritten signature/i })).toBeVisible();
-  await expect(page.getByRole('button', { name: /place text on page/i })).toBeVisible();
-  await expect(page.getByRole('button', { name: /add photo to pdf/i })).toBeVisible();
-  await page.getByRole('button', { name: /create handwritten signature/i }).click();
+  await pdfPicker.setInputFiles({ name: 'signstudio-test.pdf', mimeType: 'application/pdf', buffer: await createPdfFixture() });
+  await expect(page.locator('#workspace')).toBeVisible();
+  await page.locator('#add-signature').click();
   const dialog = page.getByRole('dialog', { name: /create handwritten signature/i });
   await expect(dialog).toBeVisible();
   await page.getByRole('button', { name: /use signature/i }).click();
-  await expect(page.locator('#toast-region')).toContainText(/draw your signature/i);
-  const canvas = page.getByLabel(/draw your signature/i);
-  const bounds = await canvas.boundingBox();
+  await expect(page.locator('#toast')).toContainText(/draw your signature/i);
+  const bounds = await page.locator('#signature-pad').boundingBox();
   expect(bounds).not.toBeNull();
   await page.mouse.move(bounds.x + 30, bounds.y + 100);
   await page.mouse.down();
@@ -106,10 +98,10 @@ test('PDF filler creates a handwritten signature, places it and exports the sign
   await page.mouse.up();
   await page.getByRole('button', { name: /use signature/i }).click();
   await expect(dialog).not.toBeVisible();
-  await expect(page.locator('#toast-region')).toContainText(/photo added/i);
-  await page.getByRole('button', { name: /prepare final pdf/i }).click();
-  await expect(page.locator('#pdf-final')).toBeVisible();
-  await expect(page.getByRole('button', { name: /download pdf/i })).toBeEnabled();
+  await expect(page.locator('#toast')).toContainText(/signature added/i);
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export PDF' }).click();
+  expect((await downloadPromise).suggestedFilename()).toBe('signstudio-edited.pdf');
 });
 
 test('app does not access persistent storage or register a service worker', async ({ page }) => {

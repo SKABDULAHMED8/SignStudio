@@ -1,6 +1,6 @@
 // Shared in-memory fixtures for browser tests. Nothing is written to disk.
 import { deflateSync } from 'node:zlib';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, degrees } from 'pdf-lib';
 
 function crc32(buffer) {
   let crc = 0xffffffff;
@@ -49,11 +49,42 @@ export function createInkPng() {
   ]);
 }
 
-export async function createPdf() {
+export async function createPdf({ rotation = 0, blank = false } = {}) {
   const document = await PDFDocument.create();
   const page = document.addPage([612, 792]);
-  page.drawText('SignStudio PDF test fixture', { x: 48, y: 740, size: 14 });
+  if (!blank) page.drawText('SignStudio PDF test fixture', { x: 48, y: 740, size: 14 });
+  page.setRotation(degrees(rotation));
   return Buffer.from(await document.save());
+}
+
+/** Opens the PDF editor page with an in-memory PDF. */
+export async function openEditor(page, buffer, name = 'fixture.pdf') {
+  await page.goto('pdf-editor.html');
+  await page.locator('#pdf-file').setInputFiles({ name, mimeType: 'application/pdf', buffer: buffer ?? await createPdf() });
+  await page.locator('#workspace').waitFor({ state: 'visible' });
+  await page.locator('#page-indicator').filter({ hasText: /Page 1 of/ }).waitFor();
+}
+
+/** Bounding box (CSS px) of drawn pixels on a canvas: alpha > 0, or dark pixels when darkOnly. */
+export function canvasInkBox(page, selector, { darkOnly = false } = {}) {
+  return page.evaluate(({ selector, darkOnly }) => {
+    const canvas = document.querySelector(selector);
+    const { width, height } = canvas;
+    if (!width || !height) return null;
+    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+    const ratio = width / canvas.getBoundingClientRect().width;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        const ink = darkOnly ? data[i + 3] > 0 && data[i] + data[i + 1] + data[i + 2] < 480 : data[i + 3] > 0;
+        if (!ink) continue;
+        if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y;
+      }
+    }
+    if (minX === Infinity) return null;
+    return { x: minX / ratio, y: minY / ratio, width: (maxX - minX + 1) / ratio, height: (maxY - minY + 1) / ratio };
+  }, { selector, darkOnly });
 }
 
 export async function openCleanerWithImage(page) {
@@ -61,23 +92,4 @@ export async function openCleanerWithImage(page) {
   await page.locator('[data-open="cleaner"]').click();
   await page.getByLabel(/choose image/i).setInputFiles({ name: 'ink.png', mimeType: 'image/png', buffer: createInkPng() });
   await page.locator('#image-work').waitFor({ state: 'visible' });
-}
-
-export async function openPdfEditor(page) {
-  await page.goto('./');
-  await page.locator('[data-open="pdf"]').click();
-  await page.getByLabel(/choose pdf/i).setInputFiles({ name: 'fixture.pdf', mimeType: 'application/pdf', buffer: await createPdf() });
-  await page.locator('#pdf-layout').waitFor({ state: 'visible' });
-}
-
-/** Number of non-transparent pixels on the PDF editing overlay. */
-export function overlayInk(page) {
-  return page.evaluate(() => {
-    const canvas = document.querySelector('#pdf-overlay');
-    if (!canvas.width || !canvas.height) return 0;
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    let count = 0;
-    for (let i = 3; i < data.length; i += 4) if (data[i] > 0) count += 1;
-    return count;
-  });
 }
