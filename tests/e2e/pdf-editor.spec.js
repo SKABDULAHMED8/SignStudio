@@ -51,3 +51,53 @@ test('mobile editor keeps the document workspace and properties accessible', asy
   await expect(page.locator('#inspector')).toHaveClass(/open/);
   await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
 });
+
+test('non-PDF selection shows a clear message and leaves the upload screen usable', async ({ page }) => {
+  await page.goto('/SignStudio/pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({
+    name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('This is not a PDF.')
+  });
+
+  await expect(page.locator('#toast')).toHaveText('Choose a PDF document.');
+  await expect(page.locator('#upload-screen')).toBeVisible();
+  await expect(page.locator('#workspace')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Choose PDF' })).toBeVisible();
+  await expect(page.locator('#pdf-file')).toHaveValue('');
+});
+
+test('corrupt PDF selection shows a readable message and leaves the upload screen usable', async ({ page }) => {
+  await page.goto('/SignStudio/pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({
+    name: 'corrupt.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a valid PDF document')
+  });
+
+  await expect(page.locator('#toast')).toHaveText(
+    'This PDF could not be opened. It may be damaged or use an unsupported feature.'
+  );
+  await expect(page.locator('#upload-screen')).toBeVisible();
+  await expect(page.locator('#workspace')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Choose PDF' })).toBeVisible();
+  await expect(page.locator('#pdf-file')).toHaveValue('');
+});
+
+test('unexpected export failures show a safe message and keep the editor usable', async ({ page }) => {
+  await page.goto('/SignStudio/pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({
+    name: 'export-failure.pdf', mimeType: 'application/pdf', buffer: await fixture()
+  });
+  await expect(page.locator('#workspace')).toBeVisible();
+
+  await page.evaluate(() => {
+    URL.createObjectURL = () => {
+      throw new Error('simulated browser export failure');
+    };
+  });
+  await page.getByRole('button', { name: 'Export PDF' }).click();
+
+  await expect(page.locator('#toast')).toHaveText(
+    'The edited PDF could not be exported. Your original document is unchanged. Please try again.'
+  );
+  await expect(page.locator('#toast')).not.toContainText('simulated browser export failure');
+  await expect(page.getByRole('button', { name: 'Export PDF' })).toBeEnabled();
+  await expect(page.locator('#workspace')).toBeVisible();
+});
