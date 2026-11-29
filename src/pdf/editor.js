@@ -5,6 +5,7 @@ import { createEditorObject, moveEditorObject, resizeEditorObject, setEditorAnch
 import { createEditorHistory } from './editor-history.js';
 import { convertLength } from './editor-geometry.js';
 import { visualPageSize, editorObjectToPlacement, objectPivot as visualPivot, MARK_SEGMENTS, TEXT_LINE_HEIGHT, textLines, firstBaselineOffset } from './coords.js';
+import { checkPdfFile, describeExportError, describeOpenError, userError, EDIT_RESTRICTED_MESSAGE, UNREADABLE_MESSAGE } from './errors.js';
 
 const $ = selector => document.querySelector(selector);
 const state = {
@@ -443,29 +444,44 @@ async function rasterizeText(text, placement) {
   canvas.width = Math.ceil(width * pixelsPerPoint); canvas.height = Math.ceil(height * pixelsPerPoint);
   drawText(canvas.getContext('2d'), item, 0, 0, pixelsPerPoint);
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('Text could not be prepared for the PDF.');
+  if (!blob) throw userError('Text could not be prepared for the PDF.');
   return { bytes: new Uint8Array(await blob.arrayBuffer()), width: canvas.width / pixelsPerPoint, height: canvas.height / pixelsPerPoint };
 }
+const openStatus = () => (state.pdfJsDocument ? `${state.pdfJsDocument.numPages} pages · Local session` : 'No document open');
+
+// Opens a PDF. On any failure the previous state is kept: if a document was already open
+// it stays open with its status; otherwise the upload screen shows "No document open".
+// Every error that leaves this function has a plain-language message.
 async function openPdf(file) {
   if (!file) return;
-  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) throw new TypeError('Choose a PDF document.');
-  if (!file.size || file.size > 40 * 1024 * 1024) throw new RangeError('PDF must be between 1 byte and 40 MB.');
-  state.busy = true; setStatus('Opening PDF…');
-  const bytes = await file.arrayBuffer();
-  const { pdfjs, PDFDocument } = await loadPdfLibraries();
-  let pdfJsDocument, pdfDocument;
   try {
-    pdfJsDocument = await pdfjs.getDocument({ data: bytes.slice(0) }).promise;
+    checkPdfFile(file);
+    state.busy = true; setStatus('Opening PDF…');
+    let bytes;
+    try { bytes = await file.arrayBuffer(); } catch (error) { throw userError(UNREADABLE_MESSAGE, error); }
+    const { pdfjs, PDFDocument } = await loadPdfLibraries();
+    let pdfJsDocument, pdfDocument;
+    try {
+      pdfJsDocument = await pdfjs.getDocument({ data: bytes.slice(0) }).promise;
+    } catch (error) {
+      throw userError(describeOpenError(error), error);
+    }
+    try {
+      pdfDocument = await PDFDocument.load(bytes.slice(0), { updateMetadata: false });
+    } catch (error) {
+      await pdfJsDocument.destroy();
+      throw userError(EDIT_RESTRICTED_MESSAGE, error);
+    }
+    await showOpenedPdf(file, bytes, pdfjs, PDFDocument, pdfJsDocument, pdfDocument);
   } catch (error) {
-    if (error?.name === 'PasswordException') throw new Error('This PDF is password-protected. Password-protected PDF support is not available in this editor yet.');
-    throw new Error('This PDF could not be opened. It may be damaged or use an unsupported feature.');
+    setStatus(openStatus());
+    throw userError(describeOpenError(error), error);
+  } finally {
+    state.busy = false;
   }
-  try {
-    pdfDocument = await PDFDocument.load(bytes.slice(0), { updateMetadata: false });
-  } catch {
-    await pdfJsDocument.destroy();
-    throw new Error('This PDF can be displayed, but its structure cannot be edited safely. Try exporting an unencrypted copy.');
-  }
+}
+async function showOpenedPdf(file, bytes, pdfjs, PDFDocument, pdfJsDocument, pdfDocument) {
+  const previous = state.pdfJsDocument;
   state.pdfjs = pdfjs; state.pdfLib = PDFDocument; state.pdfJsDocument = pdfJsDocument;
   state.pdfDocument = pdfDocument; state.bytes = bytes; state.fields = listAcroFormFields(pdfDocument);
   state.fieldValues = Object.fromEntries(state.fields.filter(field => field.supported).map(field => [field.name, field.value]));
@@ -475,11 +491,13 @@ async function openPdf(file) {
   $('#close-document').disabled = false; $('#export-pdf').disabled = false;
   buildPageList(); renderFormFields(); renderInspector(); syncHistoryButtons();
   state.scale = Math.min(1.25, Math.max(.5, ($('#canvas-scroller').clientWidth - 40) / (await pdfJsDocument.getPage(1)).getViewport({scale:1}).width));
-  await renderPage(0); state.busy = false;
+  await renderPage(0);
+  // Free the document that was open before, now that the new one is shown.
+  if (previous && previous !== pdfJsDocument) previous.destroy().catch(() => {});
 }
 $('#choose-pdf').addEventListener('click', () => $('#pdf-file').click());
 $('#pdf-file').addEventListener('change', async event => {
-  try { await openPdf(event.target.files?.[0]); } catch (error) { state.busy = false; showError(error); setStatus('No document open'); }
+  try { await openPdf(event.target.files?.[0]); } catch (error) { toast(describeOpenError(error)); }
   event.target.value = '';
 });
 const drop = $('#pdf-drop-zone');
@@ -487,7 +505,7 @@ drop.addEventListener('dragover', event => { event.preventDefault(); drop.classL
 drop.addEventListener('dragleave', () => drop.classList.remove('dragging'));
 drop.addEventListener('drop', async event => {
   event.preventDefault(); drop.classList.remove('dragging');
-  try { await openPdf(event.dataTransfer.files?.[0]); } catch (error) { state.busy = false; showError(error); }
+  try { await openPdf(event.dataTransfer.files?.[0]); } catch (error) { toast(describeOpenError(error)); }
 });
 function showError(error) { toast(error?.message || 'The operation could not be completed.'); }
 async function exportDocument() {
@@ -500,7 +518,7 @@ async function exportDocument() {
       const placement = editorObjectToPlacement(item, geometry.get(item.pageIndex));
       if (item.assetId && state.assets.has(item.assetId)) {
         const blob = await new Promise(resolve => state.assets.get(item.assetId).toBlob(resolve, 'image/png'));
-        if (!blob) throw new Error('An inserted image could not be encoded.');
+        if (!blob) throw userError('An inserted image could not be encoded.');
         placement.bytes = new Uint8Array(await blob.arrayBuffer()); placement.mimeType = 'image/png';
       }
       overlays.push(placement);
@@ -511,12 +529,7 @@ async function exportDocument() {
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30_000);
     toast(`PDF exported · ${(blob.size / 1024).toFixed(1)} KB`);
-  } catch (error) {
-    const message = error?.message === 'An inserted image could not be encoded.'
-      ? error.message
-      : 'The edited PDF could not be exported. Your original document is unchanged. Please try again.';
-    toast(message);
-  }
+  } catch (error) { toast(describeExportError(error)); }
   finally { state.busy = false; $('#export-pdf').disabled = false; $('#export-pdf').textContent = 'Export PDF'; }
 }
 $('#export-pdf').addEventListener('click', exportDocument);
