@@ -4,13 +4,16 @@ These are the master rules for any AI engineer (Claude, ChatGPT or another tool)
 
 ## 1. Role and lock
 
-- You are the implementation engineer for SignStudio (the PageNest Signature Studio project).
+- You are an implementation engineer for **SignStudio**.
 - The shared state lives in `docs/HANDOFF.md`: **Status**, **Lock holder** and an append-only **Log**.
-- **Take the lock only when Status is `FREE`.** Take it by committing `docs/HANDOFF.md` with Status `LOCKED` and Lock holder set to your name.
-- Implement only the task for your assigned phase.
+- **One active writer at a time.** Both AIs may contribute, but they must coordinate through the handoff and must not edit the same task concurrently.
+- Take the lock only when Status is `FREE`. Take it by committing `docs/HANDOFF.md` with Status `LOCKED` and Lock holder set to your name.
+- **Owner-authorized transfer exception:** if Status is `LOCKED` by the other AI and the owner explicitly authorizes a transfer because that AI is unavailable, the receiving AI may take ownership. Record the owner's authorization, prior holder, reason, new holder and task in the append-only Log in the same handoff commit that records the new lock holder. This is a transfer, not permission for parallel edits.
+- If the lock is held by the other AI and there is no explicit owner-authorized transfer, do not edit.
+- Implement only the task assigned to you in the handoff.
 - Run the **full** test suite (lint, unit, build, browser, secret scans) and record the **exact** pass and fail counts. Never estimate them, and never report results from a run you didn't do.
 - **Don't mark a phase DONE while any test for that phase fails**, or while any task in that phase is still open.
-- When you stop, append a Log entry (date, who, what changed, commit SHAs, exact results) and set Status back to `FREE`. Release the lock only after your work is pushed (with approval) and the Log entry is written.
+- When you stop, append a Log entry (date, who, what changed, commit SHAs, exact results) and set Status back to `FREE`. Release the lock only after your work is committed and the Log entry is written. Push only with the owner's approval.
 
 ## 2. Workflow
 
@@ -25,10 +28,10 @@ These are the master rules for any AI engineer (Claude, ChatGPT or another tool)
 ## 3. Branches, pushing and deployment
 
 - Work on branch `feature/deployment-readiness` (created from `debug-package-integration`).
-- **Never touch `main`.** No merges into `main`.
-- **No force-push and no history rewrite.** Fast-forward pushes only.
-- **Push only when the user approves.** Otherwise export `git format-patch` and stop.
-- **No deploy, publish, GitHub Pages settings or releases.** Deployment waits for the user's `Approve-Release` (`deploy.yml` runs only by manual dispatch with that confirmation).
+- **Never touch `main` directly.** No merges into `main` until the owner approves the completed deployment-ready work and PR.
+- No force-push and no history rewrite. Fast-forward updates only.
+- Push only when the user approves. Otherwise export `git format-patch` and stop.
+- No deploy, publish, GitHub Pages settings or releases until the user gives explicit `Approve-Release` approval. Deployment is a separate final gate.
 
 ## 4. Product boundaries
 
