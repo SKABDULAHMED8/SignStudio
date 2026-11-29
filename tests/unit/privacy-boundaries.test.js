@@ -41,7 +41,7 @@ test('runtime source has no persistent storage or remote upload APIs', async () 
   const forbidden = /\b(localStorage|sessionStorage|indexedDB|navigator\.serviceWorker|caches\.open|fetch\s*\(|XMLHttpRequest|sendBeacon)\b/i;
   const files = [
     'src/main.js', 'src/platform/file-io.js', 'src/platform/worker-client.js',
-    'src/pdf/editor.js', 'src/pdf/coords.js', 'src/pdf/forms.js', 'src/pdf/pdf-export.js',
+    'src/pdf/editor.js', 'src/pdf/coords.js', 'src/pdf/errors.js', 'src/pdf/forms.js', 'src/pdf/pdf-export.js',
     'src/pdf/editor-model.js', 'src/pdf/editor-history.js', 'src/pdf/editor-geometry.js',
     'src/pdf/pdf-module.js'
   ];
