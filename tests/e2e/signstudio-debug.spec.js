@@ -17,5 +17,5 @@ test('production shell and local assets load from the GitHub Pages base path', a
 test('PDF input remains a local file picker', async ({ page }) => {
   await page.goto('./');
   await page.locator('[data-open="pdf"]').click();
-  expect(await page.getByLabel(/choose pdf/i).getAttribute('accept')).toBe('application/pdf,.pdf');
+  expect(await page.getByLabel(/choose (a )?pdf/i).getAttribute('accept')).toBe('application/pdf,.pdf');
 });

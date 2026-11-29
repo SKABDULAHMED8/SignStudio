@@ -10,4 +10,12 @@ describe('image validation', () => {
     assert.equal(validateImageFile({ type: 'application/pdf', size: 100 }).valid, false);
     assert.equal(validateImageFile({ type: 'image/jpeg', size: 30 * 1024 * 1024 }).valid, false);
   });
+  test('accepts only JPG, PNG and WEBP, which every supported browser can decode', () => {
+    for (const type of ['image/jpeg', 'image/png', 'image/webp']) assert.equal(validateImageFile({ type, size: 100 }).valid, true, type);
+    for (const type of ['image/heic', 'image/heif', 'image/avif']) {
+      const result = validateImageFile({ type, size: 100 });
+      assert.equal(result.valid, false, type);
+      assert.match(result.message, /JPG, PNG or WEBP/);
+    }
+  });
 });
