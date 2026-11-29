@@ -32,7 +32,8 @@ test('robots, sitemap, manifest and AI discovery file use the GitHub Pages URL',
   assert.match(robots, /User-agent: \*/);
   assert.match(robots, /Sitemap: https:\/\/skabdulahmed8\.github\.io\/SignStudio\/sitemap\.xml/);
   assert.match(sitemap, /<loc>https:\/\/skabdulahmed8\.github\.io\/SignStudio\/<\/loc>/);
-  assert.match(sitemap, /<lastmod>2026-11-28<\/lastmod>/);
+  // The build stamps lastmod with the build date (scripts/sitemap-date.mjs), so only the format is fixed here.
+  assert.match(sitemap, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
   assert.match(manifest, /"start_url": "\/SignStudio\//);
   assert.match(manifest, /icon-192\.png/);
   assert.match(llms, /SignStudio/);
