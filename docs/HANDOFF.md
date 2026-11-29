@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | ACTIVE — Claude is running (joint sequential mode) |
-| **Lock holder** | Claude (owner-authorized transfer from ChatGPT, 2026-11-29 12:14 IST; task: Phase 2 PDF errors, then Phases 3–6) |
+| **Status** | FREE (joint sequential mode; Claude finished its run) |
+| **Lock holder** | none |
 | Repository | `SKABDULAHMED8/SignStudio` |
 | Branch | `feature/deployment-readiness` |
-| Verified code HEAD | `fce5196b707f32fa163b4accc4f5e02f0152ba32` (later commits change only `AI_RULES.md` and this file) |
-| Current phase | Phase 2 — IN PROGRESS (Home integration complete; readable PDF errors still open) |
+| Verified code HEAD | `1c0d76cc674fa28fd17aa557279af9c5de036ab9` (later commits change only this file). Remote `feature/deployment-readiness` is still `67e31e0`: 9 local code/test commits (`6be5f61`..`1c0d76c`) await the owner's push approval |
+| Current phase | Phases 2–6 complete locally; every required check passes. Awaiting push approval and owner review |
 | `main` | untouched (`22064ea5365b199077a1c8e74c20a3dbb585937b`) |
 | Deployment | none (`deploy.yml` is manual `workflow_dispatch` + `Approve-Release` only) |
 
@@ -25,6 +25,8 @@
 - **2026-11-29 07:52 IST · Claude** — Status was FREE on GitHub. Took the lock for the Phase 2 task "readable PDF error messages" (see §3 item 1).
 - **2026-11-29 08:04 IST · ChatGPT** — The owner explicitly authorized ChatGPT and Claude to share SignStudio development tasks through this handoff. Claude's lock was transferred to ChatGPT because Claude's session was unavailable; no concurrent edit is authorized. ChatGPT now owns only Phase 2 readable PDF errors. Deployment, PR creation/merge to `main`, and other high-risk actions remain gated by the owner's approval.
 - **2026-11-29 12:14 IST · Claude — owner-authorized transfer.** The owner transferred the lock from ChatGPT to Claude, effective immediately. Prior holder: ChatGPT. New holder: Claude. Reason: the owner assigned Claude to finish the Phase 2 PDF error-handling gaps and continue the deployment-readiness work (Phases 3–6). The owner also set **joint sequential mode**: there is no lock contest between the two AIs. One AI runs at a time and the other waits until that run finishes. If Claude hits its usage limit mid-run, ChatGPT continues from the last pushed state; when Claude resumes, it first checks this handoff and the branch, then continues from there. Evidence accepted for `c780101` (Claude's local run, no CI): lint 0; unit 53 total, 51 pass, 2 fail; browser 30 total, 25 pass, 5 fail; PDF editor spec 5/5; secret scans clean (113 files; 56 commits); `npm audit` 0. GitHub Actions has not run for `c780101`. Phase 2 remains IN PROGRESS.
+
+- **2026-11-29 22:30 IST · Claude** — Finished the run. Local commits on top of pushed `67e31e0` (not pushed; they change code/tests, so they need the owner's approval): `6be5f61` PDF error tests; `ff0d670` plain-language PDF errors (Phase 2); `e4a7d23` retired CSS removed; `4f25758` a11y tests; `11ce8fa` a11y fixes (contrast, mobile nav, landmarks, skip link, labelled regions; Phase 3); `e2d1371` Phase 4 tests; `4e7b188` SEO metadata fixes, plus deletion of `src/ui/dialogs.js`, `src/ui/nav.js`, six legacy CSS files, `public/brand/`, `public/icons/` and the move of nine debug notes to `docs/archive/` (these deletions landed in this commit, not a separate one); `93931ab` new icons, favicon.ico (16/32/48), maskable and Apple icons, 1200x630 share image, `social-preview.jpg` removed; `1c0d76c` README (Phase 5). **Verified on `1c0d76c` after `npm ci` and a clean `npm run build`:** ESLint 0 problems; unit **73 total, 73 pass, 0 fail**; Playwright **45 total, 45 pass, 0 fail** (Chromium, axe on 4 views plus mobile 390); `scan:secrets` exit 0 (98 files); `scan:secrets:history` exit 0 (66 commits, 0 findings); `npm audit` 0 vulnerabilities; persistence grep (`localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`, `serviceWorker`) in `src`, `index.html`, `pdf-editor.html`: no matches. GitHub Actions: no workflow triggers on this branch (0 runs, last checked at `c780101`; not re-checked for `1c0d76c` since it is unpushed). Test notes: (1) one debug test regex retargeted to `/choose (a )?pdf/i` to match the editor label; (2) a proposed "single h1 in page source" test was dropped before commit because it conflicts with one visible h1 per view; the a11y spec checks one visible h1 per view instead; (3) `seo-assets` lastmod check loosened to any `YYYY-MM-DD` because the build now stamps the date; no test was deleted to get green. Known gaps: author/publisher is the placeholder `[AUTHOR NAME - to be confirmed by user]`; the share image is 409,248 bytes, just under the 400 KB test limit; the favicon is a simplified drawn mark, not the full logo; base `main` untouched, no deploy. Lock released: Status FREE.
 
 ## 1. Last commits
 
@@ -120,4 +122,4 @@ npm run scan:secrets:history
 - Stop and ask on credentials, pushes, decisions outside the defaults, or a fix that fails after 3 attempts.
 
 ## 8. Uncommitted changes
-None at `fce5196` (`git status` clean). The only later change is this file.
+None at `1c0d76c` (`git status` clean). The only later change is this file.
