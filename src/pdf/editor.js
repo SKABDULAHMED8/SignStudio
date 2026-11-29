@@ -511,7 +511,12 @@ async function exportDocument() {
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30_000);
     toast(`PDF exported · ${(blob.size / 1024).toFixed(1)} KB`);
-  } catch (error) { showError(error); }
+  } catch (error) {
+    const message = error?.message === 'An inserted image could not be encoded.'
+      ? error.message
+      : 'The edited PDF could not be exported. Your original document is unchanged. Please try again.';
+    toast(message);
+  }
   finally { state.busy = false; $('#export-pdf').disabled = false; $('#export-pdf').textContent = 'Export PDF'; }
 }
 $('#export-pdf').addEventListener('click', exportDocument);
