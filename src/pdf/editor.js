@@ -486,7 +486,7 @@ async function showOpenedPdf(file, bytes, pdfjs, PDFDocument, pdfJsDocument, pdf
   state.pdfDocument = pdfDocument; state.bytes = bytes; state.fields = listAcroFormFields(pdfDocument);
   state.fieldValues = Object.fromEntries(state.fields.filter(field => field.supported).map(field => [field.name, field.value]));
   state.objects = []; state.assets.clear(); state.selectedId = null; state.history.reset([]);
-  $('#document-name').textContent = file.name; setStatus(`${pdfJsDocument.numPages} pages · Local session`);
+  $('#document-name').textContent = file.name; $('#workspace-title').textContent = `Editing ${file.name}`; setStatus(`${pdfJsDocument.numPages} pages · Local session`);
   $('#upload-screen').classList.add('is-hidden'); $('#workspace').classList.remove('is-hidden');
   $('#close-document').disabled = false; $('#export-pdf').disabled = false;
   buildPageList(); renderFormFields(); renderInspector(); syncHistoryButtons();
@@ -541,7 +541,7 @@ async function closeDocument() {
   $('#canvas-stage').style.width = ''; $('#canvas-stage').style.height = '';
   $('#workspace').classList.add('is-hidden'); $('#upload-screen').classList.remove('is-hidden');
   $('#close-document').disabled = true; $('#export-pdf').disabled = true;
-  $('#document-name').textContent = 'PDF Editor'; setStatus('No document open');
+  $('#document-name').textContent = 'PDF Editor'; $('#workspace-title').textContent = 'PDF editing workspace'; setStatus('No document open');
   $('#page-list').replaceChildren(); $('#interactive-fields').replaceChildren();
   renderInspector(); syncHistoryButtons(); $('#pdf-file').value = ''; updateTool('select');
 }

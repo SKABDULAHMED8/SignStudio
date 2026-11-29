@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/styles/pdf-editor.css">
 </head>
 <body class="editor-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="editor-topbar">
     <a class="editor-brand" href="/SignStudio/" aria-label="SignStudio home">SignStudio<span>.</span></a>
     <div class="document-title"><strong id="document-name">PDF Editor</strong><span id="document-status">No document open</span></div>
@@ -19,7 +20,7 @@
     </div>
   </header>
 
-  <main class="editor-app">
+  <main class="editor-app" id="main-content" tabindex="-1">
     <section class="upload-screen" id="upload-screen">
       <div class="upload-panel" id="pdf-drop-zone">
         <div class="upload-mark" aria-hidden="true">PDF</div>
@@ -32,11 +33,12 @@
       </div>
     </section>
 
-    <section class="workspace is-hidden" id="workspace" aria-label="PDF editing workspace">
-      <aside class="page-rail" id="page-rail" aria-label="PDF pages">
+    <section class="workspace is-hidden" id="workspace" aria-labelledby="workspace-title">
+        <h1 class="visually-hidden" id="workspace-title">PDF editing workspace</h1>
+      <section class="page-rail" id="page-rail" aria-label="PDF pages">
         <div class="panel-heading"><span>Pages</span><span id="page-count">0</span></div>
         <div class="page-list" id="page-list"></div>
-      </aside>
+      </section>
 
       <section class="document-workspace">
         <div class="tool-row" role="toolbar" aria-label="PDF editing tools">
@@ -64,7 +66,7 @@
           </div>
         </div>
 
-        <div class="canvas-scroller" id="canvas-scroller">
+        <div class="canvas-scroller" id="canvas-scroller" tabindex="0" role="region" aria-label="Page view">
           <div class="canvas-stage" id="canvas-stage">
             <canvas id="pdf-canvas" aria-label="Rendered PDF page"></canvas>
             <canvas id="object-canvas" aria-label="Editable PDF objects. Use the selection tool to select and move an object."></canvas>
@@ -77,7 +79,7 @@
         </div>
       </section>
 
-      <aside class="inspector" id="inspector" aria-label="Properties and document fields">
+      <section class="inspector" id="inspector" aria-label="Properties and document fields">
         <section class="inspector-section">
           <div class="panel-heading"><span>Selected object</span><span id="selection-type">None</span></div>
           <p class="empty-selection" id="empty-selection">Select an object on the page to edit its properties.</p>
@@ -142,7 +144,7 @@
           <div class="panel-heading"><span>Interactive PDF fields</span></div>
           <div id="interactive-fields"><p class="muted-copy">Open a PDF to inspect its form fields.</p></div>
         </section>
-      </aside>
+      </section>
     </section>
   </main>
 

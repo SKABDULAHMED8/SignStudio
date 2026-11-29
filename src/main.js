@@ -70,6 +70,12 @@ function route() {
   showView(VIEWS.includes(name) ? name : 'home');
 }
 
+// The skip link moves focus to the main content without changing the current view.
+document.querySelector('.skip-link')?.addEventListener('click', event => {
+  event.preventDefault();
+  document.getElementById('main-content').focus();
+});
+
 window.addEventListener('hashchange', route);
 route();
 
