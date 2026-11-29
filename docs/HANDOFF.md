@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Status** | LOCKED |
-| **Lock holder** | ChatGPT (owner-authorized transfer from Claude; task: Phase 2 readable PDF error messages) |
+| **Status** | ACTIVE — Claude is running (joint sequential mode) |
+| **Lock holder** | Claude (owner-authorized transfer from ChatGPT, 2026-11-29 12:14 IST; task: Phase 2 PDF errors, then Phases 3–6) |
 | Repository | `SKABDULAHMED8/SignStudio` |
 | Branch | `feature/deployment-readiness` |
 | Verified code HEAD | `fce5196b707f32fa163b4accc4f5e02f0152ba32` (later commits change only `AI_RULES.md` and this file) |
@@ -24,6 +24,7 @@
 - **2026-11-29 07:50 IST · Claude** — Pushed `d4f9430` (handoff only, under the user's standing approval); GitHub showed `d4f9430a318e8db087b0b143a49d28451ecafbab`.
 - **2026-11-29 07:52 IST · Claude** — Status was FREE on GitHub. Took the lock for the Phase 2 task "readable PDF error messages" (see §3 item 1).
 - **2026-11-29 08:04 IST · ChatGPT** — The owner explicitly authorized ChatGPT and Claude to share SignStudio development tasks through this handoff. Claude's lock was transferred to ChatGPT because Claude's session was unavailable; no concurrent edit is authorized. ChatGPT now owns only Phase 2 readable PDF errors. Deployment, PR creation/merge to `main`, and other high-risk actions remain gated by the owner's approval.
+- **2026-11-29 12:14 IST · Claude — owner-authorized transfer.** The owner transferred the lock from ChatGPT to Claude, effective immediately. Prior holder: ChatGPT. New holder: Claude. Reason: the owner assigned Claude to finish the Phase 2 PDF error-handling gaps and continue the deployment-readiness work (Phases 3–6). The owner also set **joint sequential mode**: there is no lock contest between the two AIs. One AI runs at a time and the other waits until that run finishes. If Claude hits its usage limit mid-run, ChatGPT continues from the last pushed state; when Claude resumes, it first checks this handoff and the branch, then continues from there. Evidence accepted for `c780101` (Claude's local run, no CI): lint 0; unit 53 total, 51 pass, 2 fail; browser 30 total, 25 pass, 5 fail; PDF editor spec 5/5; secret scans clean (113 files; 56 commits); `npm audit` 0. GitHub Actions has not run for `c780101`. Phase 2 remains IN PROGRESS.
 
 ## 1. Last commits
 
