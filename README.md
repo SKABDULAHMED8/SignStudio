@@ -1,12 +1,12 @@
 # SignStudio
 
-SignStudio is a browser-based utility with three capabilities:
+SignStudio is a browser-based utility with three capabilities. Live site (after release approval): https://skabdulahmed8.github.io/SignStudio/
 
 1. **Image Background Cleaner**: isolate handwriting or ink from plain paper in browser memory and export a transparent PNG. It is not a general-purpose photo cutout tool.
-2. **PDF Filler**: fill supported interactive PDF fields and add text, dates, ticks, crosses or photos to PDF pages.
+2. **PDF Editor** (`pdf-editor.html`): open PDFs up to 40 MB, fill supported interactive fields and add text, dates, ticks, crosses or photos to PDF pages.
 3. **Handwritten Signature**: draw a signature with a mouse, finger or stylus, then place and reposition it on a PDF page. SignStudio does not apply cryptographic digital certificates or verify signer identity.
 
-**Development branch:** `debug-package-integration`  
+**Development branch:** `feature/deployment-readiness`  
 **Production status:** Not approved for release. The live `main` branch remains unchanged until explicit `Approve-Release` approval.
 
 ## Privacy and data lifecycle
@@ -34,8 +34,8 @@ No API keys, backend, account, database or environment variables are required.
 
 ```powershell
 Set-Location "D:\SignStudio-GitHub-Integration"
-git switch debug-package-integration
-git pull --ff-only origin debug-package-integration
+git switch feature/deployment-readiness
+git pull --ff-only origin feature/deployment-readiness
 npm ci
 npm run dev
 ```
@@ -45,10 +45,14 @@ Open http://127.0.0.1:5173/SignStudio/ and keep the terminal open.
 ## Verification
 
 ```powershell
+npm run lint
 npm test
 npm run build
 npx playwright install chromium
 npm run test:e2e
+npm run scan:secrets
+npm run scan:secrets:history
+npm audit
 ```
 
 ## Project structure
@@ -58,12 +62,20 @@ npm run test:e2e
 - `src/signature/signature-pad.js`: temporary handwritten signature capture and transparent PNG export
 - `src/platform/worker-client.js`: temporary worker-based image processing
 - `src/platform/file-io.js`: image decode and PNG export
-- `src/pdf/simple-pdf-filler.js`: PDF rendering, form fields and basic page edits
+- `src/pdf/editor.js`: PDF editor page (rendering, tools, export)
+- `src/pdf/errors.js`: plain-language PDF error messages and the 40 MB limit
 - `src/pdf/forms.js`: AcroForm field discovery and value application
 - `src/pdf/pdf-export.js`: PDF output generation
-- `styles/`: application styles
+- `styles/`: `app.css` (Home and image cleaner), `pdf-editor.css` (editor), shared `tokens.css`
+- `docs/`: `HANDOFF.md` (engineering log); `docs/archive/` holds old debug notes
 - `tests/unit/`: image, PDF and privacy boundary tests
 - `tests/e2e/`: browser acceptance tests
+
+## Known limits
+
+- Password-protected PDFs are not supported yet; the editor says so instead of failing silently.
+- Text with characters outside the standard PDF font (for example Hindi, Arabic or Chinese) is added to the PDF as a PNG image. It is **not selectable or searchable** in the exported PDF.
+- The editor adds new content on top of pages; it does not edit existing PDF text.
 
 ## Release guard
 
