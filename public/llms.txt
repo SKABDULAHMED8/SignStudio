@@ -1,20 +1,31 @@
 # SignStudio
 
-> SignStudio is a free browser-based utility for cleaning plain paper backgrounds from handwriting images, filling PDFs and placing handwritten signatures.
+> SignStudio is a free, browser-based utility with two tools: an Image Background Cleaner for handwriting on plain paper, and a PDF Editor for filling PDFs and placing handwritten signatures. Selected files are processed locally in the browser.
 
 ## Canonical website
-https://skabdulahmed8.github.io/SignStudio/
+- Home and Image Background Cleaner: https://skabdulahmed8.github.io/SignStudio/
+- PDF Editor: https://skabdulahmed8.github.io/SignStudio/pdf-editor.html
 
 ## Tools
-- Image Background Cleaner: isolates handwriting or ink from plain paper and exports a transparent PNG. It is not a general-purpose photo cutout or AI object segmentation tool.
-- PDF Filler: fills supported interactive PDF fields and adds text, dates, ticks, crosses or photos to PDF pages.
-- Handwritten Signature: draw with a mouse, finger or stylus, then place and reposition the signature on a PDF page. SignStudio does not apply cryptographic digital certificates or verify signer identity.
+- Image Background Cleaner: isolates handwriting or ink from plain paper and exports a transparent PNG. Accepts JPG, PNG or WEBP images up to 24 MB. It is not a general-purpose photo cutout or AI object segmentation tool.
+- PDF Editor: opens PDFs up to 40 MB, fills supported interactive form fields and adds text, dates, ticks, crosses or photos to PDF pages, then exports a new PDF.
+- Handwritten Signature (in the PDF Editor): draw with a mouse, finger or stylus, then place and reposition the signature on a PDF page. SignStudio does not apply cryptographic digital certificates or verify signer identity.
+
+## Limits
+- Password-protected PDFs cannot be opened yet. PDFs that open but restrict editing show a message instead of being changed.
+- Text using characters the standard PDF font supports (basic Latin letters, digits and common Western European characters) is written as real PDF text. Other text (for example Hindi, Arabic or Chinese) is placed as an image, so it is not selectable or searchable in the exported PDF.
+- The PDF Editor does not edit existing text in a PDF; it adds new content on top of the page.
 
 ## Privacy
-- Selected files are processed locally in the browser.
-- The application does not upload user files to a SignStudio processing server.
-- The application does not use accounts, analytics, tracking, document history or persistent file storage.
+- SignStudio does not upload user files to a SignStudio server. Selected files are processed in browser memory.
+- The application does not use accounts, analytics, tracking, saved signatures, document history or persistent browser storage.
 - Users download results to their own devices.
+
+## FAQ
+- Does SignStudio upload my files? No. Selected files are processed in your browser. SignStudio does not send documents or images to a SignStudio processing server.
+- Can the image cleaner remove any photo background? No. It is designed to isolate handwriting or ink from plain paper. It is not an AI object-selection or general photo background removal tool.
+- Can I add a handwritten or cryptographic signature to a PDF? You can draw a handwritten signature and place it on a PDF. SignStudio does not apply cryptographic digital certificates or verify signer identity.
+- Where are the results saved? You download the result to your device. SignStudio does not keep a document library or processing history.
 
 ## Discovery
 - Sitemap: https://skabdulahmed8.github.io/SignStudio/sitemap.xml

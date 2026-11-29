@@ -12,11 +12,11 @@
 <link rel="icon" href="/SignStudio/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/SignStudio/apple-touch-icon.png">
 <link rel="manifest" href="/SignStudio/site.webmanifest">
-<title>SignStudio | Private Image Background Cleaner &amp; PDF Filler</title>
+<title>SignStudio | Private Image Background Cleaner &amp; PDF Editor</title>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SignStudio">
 <meta property="og:locale" content="en_IN">
-<meta property="og:title" content="SignStudio | Private Image Background Cleaner &amp; PDF Filler">
+<meta property="og:title" content="SignStudio | Private Image Background Cleaner &amp; PDF Editor">
 <meta property="og:description" content="Remove paper backgrounds from handwriting images and fill or edit PDFs. Files stay in your browser.">
 <meta property="og:url" content="https://skabdulahmed8.github.io/SignStudio/">
 <meta property="og:image" content="https://skabdulahmed8.github.io/SignStudio/social-preview.png">
@@ -33,28 +33,77 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "SignStudio",
-  "applicationCategory": "UtilitiesApplication",
-  "operatingSystem": "Any modern browser",
-  "browserRequirements": "JavaScript enabled; modern browser with Canvas and Web Worker support",
-  "url": "https://skabdulahmed8.github.io/SignStudio/",
-  "description": "A browser-based application for removing plain paper backgrounds from handwriting images and filling or editing PDF documents. Files are processed locally in the browser.",
-  "featureList": [
-    "Remove plain paper backgrounds from handwriting images and export transparent PNG files",
-    "Fill supported interactive PDF form fields",
-    "Draw and place handwritten signatures on PDF pages",
-    "Add text, dates, ticks, crosses and photos to PDF pages",
-    "Preview and download edited files from the browser"
-  ],
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "INR"
-  }
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "SignStudio",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any modern browser",
+      "browserRequirements": "JavaScript enabled; modern browser with Canvas and Web Worker support",
+      "url": "https://skabdulahmed8.github.io/SignStudio/",
+      "description": "A browser-based application for removing plain paper backgrounds from handwriting images and editing PDF documents in the PDF Editor. Files are processed locally in the browser.",
+      "featureList": [
+        "Remove plain paper backgrounds from handwriting images and export transparent PNG files",
+        "Edit PDF documents in the PDF Editor: fill supported interactive form fields",
+        "Draw and place handwritten signatures on PDF pages",
+        "Add text, dates, ticks, crosses and photos to PDF pages",
+        "Preview and download edited files from the browser"
+      ],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "[AUTHOR NAME - to be confirmed by user]"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": "[AUTHOR NAME - to be confirmed by user]"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does SignStudio upload my files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Selected files are processed in your browser. SignStudio does not send documents or images to a SignStudio processing server."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can the image cleaner remove any photo background?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It is designed to isolate handwriting or ink from plain paper. It is not an AI object-selection or general photo background removal tool."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I add a handwritten or cryptographic signature to a PDF?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "You can draw a handwritten signature and place it on a PDF. SignStudio does not apply cryptographic digital certificates or verify signer identity."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where are the results saved?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "You download the result to your device. SignStudio does not keep a document library or processing history."
+          }
+        }
+      ]
+    }
+  ]
 }
 </script>
-</head><body><a class="skip-link" href="#main-content">Skip to main content</a><div class="shell"><header class="topbar"><a class="brand" href="#home">SignStudio<span>.</span></a><nav aria-label="Main navigation"><a class="nav-link active" href="#home" data-view="home" aria-current="page">Home</a><a class="nav-link" href="#cleaner" data-view="cleaner">Image background cleaner</a><a class="nav-link" href="./pdf-editor.html">PDF editor</a></nav><span class="privacy-pill">● Local processing</span></header><main id="main-content" tabindex="-1">
+</head><body><a class="skip-link" href="#main-content">Skip to main content</a><div class="shell"><header class="topbar"><a class="brand" href="#home"><img src="/SignStudio/favicon.svg" width="32" height="32" alt="">SignStudio<span>.</span></a><nav aria-label="Main navigation"><a class="nav-link active" href="#home" data-view="home" aria-current="page">Home</a><a class="nav-link" href="#cleaner" data-view="cleaner">Image background cleaner</a><a class="nav-link" href="./pdf-editor.html">PDF editor</a></nav><span class="privacy-pill">● Local processing</span></header><main id="main-content" tabindex="-1">
 <section class="view active" data-panel="home"><div class="hero"><p class="eyebrow">PRIVATE BROWSER-BASED FILE TOOLS</p><h1>Work with your files.<br><span>Keep them on your device.</span></h1><p class="lead">Clean an image, fill a PDF or place a handwritten signature. SignStudio processes selected files in your browser. It does not upload them to a SignStudio server.</p></div><div class="tool-grid"><a class="tool-card" href="#cleaner" data-open="cleaner"><span class="tool-icon">✳</span><span class="tool-label">IMAGE TOOL</span><strong>Image Background Cleaner</strong><span>Remove plain paper around handwriting, reduce shadows and export a transparent PNG.</span><span class="tool-action">Open image cleaner →</span></a><a class="tool-card" href="./pdf-editor.html" data-open="pdf"><span class="tool-icon">▤</span><span class="tool-label">DOCUMENT TOOL</span><strong>PDF Editor</strong><span>Fill interactive fields, draw a handwritten signature and add text, photos or simple marks to PDF pages.</span><span class="tool-action">Open PDF editor →</span></a></div><section class="privacy-note"><strong>Privacy by design</strong><p>Selected files are processed in browser memory. SignStudio does not upload documents or generated results. Download your work before clearing the workspace or closing the tab.</p></section>
 <section class="privacy-note"><h2>How it works</h2><p>Choose an image or PDF. Process it in this browser. Review the result and download it to your device. Clear the workspace when finished.</p></section>
 <section class="privacy-note"><h2>Privacy</h2><p>SignStudio does not use accounts, document libraries, saved signatures, browser storage or server-side file processing. Browser-managed downloads and cache remain under your browser’s control.</p></section>
