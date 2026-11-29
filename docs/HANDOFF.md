@@ -6,12 +6,12 @@
 | **Lock holder** | none |
 | Repository | `SKABDULAHMED8/SignStudio` |
 | Branch | `feature/deployment-readiness` |
-| Verified code HEAD | `fce5196b707f32fa163b4accc4f5e02f0152ba32` |
+| Verified code HEAD | `fce5196b707f32fa163b4accc4f5e02f0152ba32` (later commits change only `AI_RULES.md` and this file) |
 | Current phase | Phase 2 — IN PROGRESS (Home integration complete; readable PDF errors still open) |
 | `main` | untouched (`22064ea5365b199077a1c8e74c20a3dbb585937b`) |
 | Deployment | none (`deploy.yml` is manual `workflow_dispatch` + `Approve-Release` only) |
 
-**Lock rules (as given by the user; `AI_RULES.md` is not in the repository):** take the lock only when Status is FREE, by setting Status to `LOCKED` and Lock holder to your name in a commit. Run the full test suite and record exact counts. Don't mark a phase DONE while any test for that phase fails. When you stop, add a Log entry and set Status back to FREE.
+**Rules:** read [`AI_RULES.md`](../AI_RULES.md) (repository root) first. It defines the lock protocol and all working rules, and points back to this file, `docs/HANDOFF.md`.
 
 **About this file's own commit:** this file is committed on top of `fce5196`, so it can't contain its own SHA. Check with `git log -1 -- docs/HANDOFF.md`: its parent must be `fce5196`, and it must change only this file.
 
@@ -20,6 +20,7 @@
 - **2026-11-29 · Claude** — Handoff created at code HEAD `2d92a92` (commit `953c6dc`, pushed with user approval). Unit 50/2, browser 15/12, lint 0, build ok.
 - **2026-11-29 · ChatGPT** (reported by the user, not committed by ChatGPT) — Verified remote HEAD `953c6dc` with parent `2d92a92`; reviewed source only; ran no tests; no file changes. Noted that Phase 2 was not on the remote and that lock fields were missing.
 - **2026-11-29 07:45 IST · Claude** — Took the lock (Status was FREE according to the user's snapshot; the repo had no lock field yet). Committed Phase 2 Home integration as `97b613e` (tests) and `fce5196` (fixes). Full suite on `fce5196` after `npm ci` and a clean build: lint 0 problems; unit **53 total, 51 pass, 2 fail**; browser **27 total, 22 pass, 5 fail**; build ok; secret scans clean; `npm audit` 0. All Phase 2 tests pass. Phase 2 is not DONE because readable PDF error messages are still open. Released the lock: Status FREE.
+- **2026-11-29 07:50 IST · Claude** — Took the lock to push (user approved the push). Added `AI_RULES.md` (`91c7fc9`) with the owner's master rules, pointing to `docs/HANDOFF.md`. Pushed `97b613e`, `fce5196`, `41160c7` and `91c7fc9` fast-forward from `953c6dc` (no force, no rewrite). `git ls-remote` confirms `feature/deployment-readiness` = `91c7fc9fad5fe8fc0455dc31e9807d6da5608ce0`, matching the last pushed commit; `main` unchanged. **GitHub Actions for `91c7fc9`: has not run — 0 workflow runs, 0 check runs** (no workflow triggers on pushes to this branch). Test results are the local run recorded above for `fce5196` (unit 51/2, browser 22/5); the pushed commits after it change only documentation. The lock was not visible on GitHub during the push, because `41160c7` already recorded FREE and history isn't rewritten. Released the lock after this entry: Status FREE. Phase 2 remains IN PROGRESS.
 
 ## 1. Last commits
 
