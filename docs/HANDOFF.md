@@ -1,146 +1,118 @@
 # SignStudio — Engineering Handoff
 
-Prepared by Claude on 2026-11-29 (IST) for the next engineer (ChatGPT), so work can continue without loss of context.
-
-## 1. Repository state
-
-| Item | Value |
+| Field | Value |
 |---|---|
+| **Status** | FREE |
+| **Lock holder** | none |
 | Repository | `SKABDULAHMED8/SignStudio` |
-| Branch | `feature/deployment-readiness` (created from `debug-package-integration` @ `3f0f72c80569446fe4b88d855f6a1556e191a22b`) |
-| Code HEAD verified and pushed | `2d92a9204d671a74ac0de8acd425bbdaf2377455` |
-| Remote check | `git ls-remote origin refs/heads/feature/deployment-readiness` → `2d92a9204d671a74ac0de8acd425bbdaf2377455` (matches local HEAD at push time) |
-| Working tree at push | clean (`nothing to commit, working tree clean`) |
+| Branch | `feature/deployment-readiness` |
+| Verified code HEAD | `fce5196b707f32fa163b4accc4f5e02f0152ba32` |
+| Current phase | Phase 2 — IN PROGRESS (Home integration complete; readable PDF errors still open) |
 | `main` | untouched (`22064ea5365b199077a1c8e74c20a3dbb585937b`) |
-| Deployment | none. `deploy.yml` is `workflow_dispatch` only and requires `Approve-Release`. No workflow triggers on pushes to this branch (`ci.yml`: main only; `debug.yml`: `debug/*`, `debug-package-integration`, PRs to main). |
+| Deployment | none (`deploy.yml` is manual `workflow_dispatch` + `Approve-Release` only) |
 
-**About this file's own commit:** this `HANDOFF.md` is committed *on top of* `2d92a92`, so the new HEAD SHA cannot be written inside this file. Check it with `git log -1 -- docs/HANDOFF.md`. Its parent must be `2d92a92`, and the commit should change only `docs/HANDOFF.md`. As of writing, that commit is **local only** and is pushed only if the user approves.
+**Lock rules (as given by the user; `AI_RULES.md` is not in the repository):** take the lock only when Status is FREE, by setting Status to `LOCKED` and Lock holder to your name in a commit. Run the full test suite and record exact counts. Don't mark a phase DONE while any test for that phase fails. When you stop, add a Log entry and set Status back to FREE.
 
-## 2. Last 5 commits
+**About this file's own commit:** this file is committed on top of `fce5196`, so it can't contain its own SHA. Check with `git log -1 -- docs/HANDOFF.md`: its parent must be `fce5196`, and it must change only this file.
 
-| SHA | Author (git) | Written by | Purpose |
-|---|---|---|---|
-| `2d92a92` | Claude | Claude | Fix PDF editor export so it matches the preview: new `src/pdf/coords.js` (visual page space → PDF space for /Rotate 0/90/180/270 and offset MediaBox), correct rotation direction, text baseline, fixed anchor labels, Delete key + "Delete object" button, signature cropped to ink, non-WinAnsi text (₹, Hindi) rasterised to PNG, render cancellation, debounced resize. Also corrects an upstream unit test (see §5). |
-| `0fccd52` | Claude | Claude | Retarget readiness tests at the PDF editor (`pdf-editor.html`) after the user chose the new editor as the PDF tool; product-scope test now drives the editor. |
-| `edd24d5` | Claude | Claude | Phase 1: failing acceptance tests written before the fixes (unit: coords, anchor labels, text export, SEO readiness; e2e: `readiness.spec.js`, fixtures). |
-| `99895fd` | Claude | Claude | Tooling: ESLint 9.39.5 flat config + `lint` script, axe-core 4.10.2, detect-secrets scanning (`scripts/scan-secrets.mjs`, `.secrets.baseline`). |
-| `3f0f72c` | SHAIK ABDUL AHMED | Not Claude (pushed from the user's account; the user reports earlier work came from ChatGPT — git cannot confirm the tool) | Restore PDF filler navigation and fix responsive zoom assertion. Note: this removed the only link to `pdf-editor.html`. |
+## Log (append-only, newest last)
 
-**Authorship rule of thumb:** every commit authored `Claude <noreply@anthropic.com>` (`99895fd`…`2d92a92`) was written by Claude. Everything at or before `3f0f72c` is authored under the user's GitHub account and was **not** written by Claude in this session.
+- **2026-11-29 · Claude** — Handoff created at code HEAD `2d92a92` (commit `953c6dc`, pushed with user approval). Unit 50/2, browser 15/12, lint 0, build ok.
+- **2026-11-29 · ChatGPT** (reported by the user, not committed by ChatGPT) — Verified remote HEAD `953c6dc` with parent `2d92a92`; reviewed source only; ran no tests; no file changes. Noted that Phase 2 was not on the remote and that lock fields were missing.
+- **2026-11-29 07:45 IST · Claude** — Took the lock (Status was FREE according to the user's snapshot; the repo had no lock field yet). Committed Phase 2 Home integration as `97b613e` (tests) and `fce5196` (fixes). Full suite on `fce5196` after `npm ci` and a clean build: lint 0 problems; unit **53 total, 51 pass, 2 fail**; browser **27 total, 22 pass, 5 fail**; build ok; secret scans clean; `npm audit` 0. All Phase 2 tests pass. Phase 2 is not DONE because readable PDF error messages are still open. Released the lock: Status FREE.
 
-## 3. Verified results at `2d92a92` (exact, from this run)
+## 1. Last commits
 
-Environment: Node v22.23.5, npm 10.9.9, Vite 7.3.8, Playwright 1.56.1 (Chromium), detect-secrets 1.5.0.
+| SHA | Written by | Purpose |
+|---|---|---|
+| `fce5196` | Claude | Phase 2 fixes: Home menu and tool cards become links; the PDF card opens `pdf-editor.html`; old in-page filler panel and its signature dialog removed; FAQ moved to Home; hash routes `#home`, `#cleaner`, `#pdf` (replaces the URL with the editor) with working Back and logo link, and `aria-current="page"`; slider labels on `input`; PNG save shows `savePng`'s message (incl. "Save cancelled"); image checks via `validateImageFile`; editor signature dialog gets an accessible name; `simple-pdf-filler.js` and `signature-pad.js` deleted (no other users). |
+| `97b613e` | Claude | Phase 2 test changes (see §4 for why each is a retarget, not a weakening). |
+| `953c6dc` | Claude | Previous version of this handoff. |
+| `2d92a92` | Claude | PDF editor export fixes (`src/pdf/coords.js`, rotation, text baseline, anchors, Delete key/button, cropped signature, ₹/Hindi as image). |
+| `0fccd52` | Claude | Readiness tests retargeted at the PDF editor. |
+| `edd24d5` | Claude | Phase 1 failing tests. |
+| `99895fd` | Claude | ESLint, axe-core, detect-secrets tooling. |
+| `3f0f72c` and older | Not Claude (user's GitHub account; the user reports earlier work came from ChatGPT; git can't confirm which tool) | Upstream `debug-package-integration`. |
+
+## 2. Verified results at `fce5196` (exact)
+
+Environment: Node v22.23.5, npm 10.9.9, Vite 7.3.8, Playwright 1.56.1 (Chromium), detect-secrets 1.5.0. Fresh `npm ci`, `dist` deleted before the build.
 
 | Check | Command | Result |
 |---|---|---|
-| Lint | `npm run lint` | exit 0, 0 problems |
-| Unit | `npm test` | 52 tests, **50 pass, 2 fail**, 0 skipped |
-| Build | `npm run build` | exit 0; 205 modules; largest chunks: `pdf.worker` 2,139.22 kB, `pdf-renderer` 458.46 kB (138.62 kB gz), `pdf-writer` 434.90 kB (180.05 kB gz) |
-| Browser | `npm run build && npx playwright test` | 27 tests, **15 pass, 12 fail** |
-| Secret scan (files) | `npm run scan:secrets` | 113 files, no findings beyond `.secrets.baseline` |
-| Secret scan (history) | `npm run scan:secrets:history` | 45 commits, 0 findings outside the 2 audited false positives |
-| Dependencies | `npm audit` / `npm audit --omit=dev` | 0 vulnerabilities / 0 vulnerabilities |
+| Lint | `npm run lint` | 0 problems |
+| Unit | `npm test` | 53 tests: **51 pass, 2 fail**, 0 skipped |
+| Build | `npm run build` | success |
+| Browser | `npm run build && npx playwright test` | 27 tests: **22 pass, 5 fail** |
+| Secret scan (files) | `npm run scan:secrets` | 112 files, no findings beyond `.secrets.baseline` |
+| Secret scan (history) | `npm run scan:secrets:history` | 48 commits, 0 findings outside the 2 audited false positives |
+| Dependencies | `npm audit` | 0 vulnerabilities |
+| Persistence search | `grep -rnE "localStorage\|sessionStorage\|indexedDB\|document\.cookie\|serviceWorker\|caches\.open\|sendBeacon\|XMLHttpRequest\|fetch\(" src index.html pdf-editor.html` | no matches |
 
-gitleaks was **not** run here (user decision: detect-secrets in this environment; the user runs gitleaks locally before `Approve-Release`).
+### Failing tests (7), none belonging to Phase 2
 
-### Failing unit tests (2) — expected until Phase 4
-1. `seo: FAQPage JSON-LD is valid and matches the FAQ shown on Home` — the FAQ isn't on Home yet and there's no FAQPage JSON-LD.
-2. `seo: manifest lists a maskable icon and the file exists` — `public/site.webmanifest` has no `purpose: "maskable"` icon.
-
-### Failing browser tests (12) — written first, still waiting on fixes
-| # | Test | Cause / phase |
+| Test | Phase | Cause |
 |---|---|---|
-| 1 | product-scope › PDF editor creates a handwritten signature, places it and exports the signed PDF | Home `[data-open="pdf"]` still opens the old in-page filler, not `pdf-editor.html` (Phase 2) |
-| 2 | readiness › mobile 390px › all three menu items visible and not clipped | nav clipping (Phase 3) |
-| 3 | readiness › slider percentage label updates while dragging | `main.js` updates the label on `change` only; needs `input` (Phase 2) |
-| 4 | readiness › cancelling the PNG save shows a cancelled message | `savePng` already returns `{method:'cancelled', message}`; `main.js` ignores it and always toasts "Transparent PNG export is ready." (Phase 2) |
-| 5 | routes › `#pdf` opens the PDF editor | no hash routing (Phase 2) |
-| 6 | routes › `#cleaner` opens the image cleaner directly | no hash routing (Phase 2) |
-| 7 | routes › menu link opens the PDF editor and Back returns Home | nav items are buttons, no editor link (Phase 2) |
-| 8 | routes › Back from cleaner returns Home, logo link goes Home | no history entries / hash (Phase 2) |
-| 9 | axe › Home | `color-contrast` (serious) x9: tool card `span:nth-child(4)`, `.tool-action` (Phase 3) |
-| 10 | axe › image cleaner | `color-contrast` x6: `#image-drop > p`, `.settings > .muted`, `.range small` (Phase 3) |
-| 11 | axe › PDF editor (no document) | `color-contrast` x2: `#pdf-drop-zone > .eyebrow`, `.file-note` (Phase 3) |
-| 12 | axe › PDF editor (document open) | `color-contrast` x7 (`small`, `#page-indicator`, `#workspace-hint`) + `scrollable-region-focusable` x1 on `#canvas-scroller` (Phase 3) |
+| unit · `seo: FAQPage JSON-LD is valid and matches the FAQ shown on Home` | 4 | The FAQ is now on Home, but there is no FAQPage JSON-LD yet |
+| unit · `seo: manifest lists a maskable icon and the file exists` | 4 | `public/site.webmanifest` has no `purpose: "maskable"` icon |
+| browser · mobile 390 px › all three menu items visible and not clipped | 3 | Menu clipped on narrow screens |
+| browser · axe › Home | 3 | `color-contrast` (serious) x13: tool card description `span:nth-child(4)`, `.tool-action`, FAQ / privacy-note text (count rose from 9 because the FAQ moved to Home; same colours) |
+| browser · axe › image cleaner | 3 | `color-contrast` x6: `#image-drop > p`, `.muted`, `.range small` |
+| browser · axe › PDF editor (no document) | 3 | `color-contrast` x2: `#pdf-drop-zone > .eyebrow`, `.file-note` |
+| browser · axe › PDF editor (document open) | 3 | `color-contrast` x7 (`small`, `#page-indicator`, `#workspace-hint`) and `scrollable-region-focusable` x1 on `#canvas-scroller` |
 
-Passing and must stay green: all 9 PDF-editor tests (cropped signature, Delete key, Delete button, ₹/Hindi export, preview-vs-export on unrotated / `/Rotate 90` / 30°-rotated object), editor logo link, both `pdf-editor.spec.js` tests, persistence/service-worker check, GitHub Pages base path, local PDF picker.
+Passing (22) includes every Phase 2 test: `#pdf` route, `#cleaner` route, menu link → editor → Back → Home, cleaner Back and logo link, editor logo link, slider label while dragging, save-cancelled message, the product-scope signature-and-export test, and all 9 PDF editor accuracy tests.
 
-## 4. Work status
+## 3. Work status
 
-### Completed
-- Phase 0 baseline; Phase 1 failing tests (both done).
-- Tooling: lint, axe, detect-secrets with baseline (two audited false positives: PNG signature bytes in tests; the npm script name `scan:secrets`).
-- Phase 2 (part): every PDF-editor correctness fix listed in commit `2d92a92`.
+### Done
+- Phase 0 baseline, Phase 1 failing tests, tooling.
+- Phase 2: PDF editor export fixes (`2d92a92`) and Home integration (`97b613e`, `fce5196`).
 
-### Incomplete (in order)
-1. **Phase 2 — Home integration (next task, see §6).**
-2. Phase 2 — readable PDF load/export error messages; settle image types (`validate.js` allows heic/heif/avif, `main.js` allows jpeg/png/webp. Plan: use `validateImageFile` and limit it to jpeg/png/webp, because browsers can't decode HEIC).
-3. Phase 3 — UI/accessibility on both pages: mobile nav at 375–390px, WCAG AA contrast tokens, `:focus-visible`, skip link, header/main/footer landmarks (no `aside` inside `main` for settings / inspector / page rail), `aria-current`, labelled settings panel, `tabindex="0"` + label on `#canvas-scroller`, an editor h1 when a document is open, full keyboard workflow.
-4. Phase 4 — SEO/GEO/AEO and branding: FAQPage JSON-LD matching the Home FAQ; author placeholder `[AUTHOR NAME - to be confirmed by user]`; one h1 + logical h2s; expanded `llms.txt`; maskable icon in `site.webmanifest` (paths under `/SignStudio/`); sitemap date from build date (loosen `seo-assets.test.js`) and add `pdf-editor.html`; editor meta/canonical/OG; **two-tier icon set from the user's new logo** (simple vector mark in the new colours for 16–48px; document-and-pen emblem without text for 180/192/512 + maskable; logo in header; new 1200×630 share image; fix the `public/brand/signstudio-emblem.png` crop, which has swoosh/text remnants at the bottom; decide whether to keep `social-preview.jpg`). The logo source is a user attachment (1254×1254 transparent PNG) and isn't in the repo yet. Ask the user for it.
-5. Cleanup (defaults): after a reference search, delete `src/ui/dialogs.js`, `src/ui/nav.js`, the six legacy CSS files (`components`, `layout`, `polish`, `responsive`, `reset`, `themes`), and, after Home integration, `src/pdf/simple-pdf-filler.js` and `src/signature/signature-pad.js` if nothing else uses them. Move the root debug notes (`DEBUG-*.md` etc.) to `docs/archive/`.
-6. Phase 5 — README: purpose, local run, tests, privacy model, limits (non-Latin PDF text is exported as an image and is not selectable), deployment gate.
-7. Phase 6 — full verification: screenshots, bundle size, secret scans, HTTP 200 at `/SignStudio/`, zero console errors; final line "Ready for review, awaiting Approve-Release" or "Not ready: […]".
+### Remaining (in order)
+1. **Phase 2 — readable PDF errors (next task).** In `src/pdf/editor.js`, around `openFile` (~line 451) and the export handler (~line 513), show plain-language messages for a corrupt or password-protected PDF, a file that is too large (the retired filler enforced 40 MB; the editor has no size limit — decide whether to add one), and an export failure. Add tests first (e2e: a non-PDF file and a corrupt PDF show a readable toast, and the editor stays usable). Then Phase 2 can be marked DONE.
+2. Phase 2 tidy-up: remove CSS rules in `styles/app.css` that only served the retired filler (`.pdf-start`, `.pdf-layout`, `.pdf-preview*`, `.pdf-canvas-wrap`, `.pdf-sidebar`, `.pdf-fields`, `.pdf-field`, `.pdf-edit`, `.mark-tools`, `.pdf-final`, `.signature-canvas`, `.signature-actions`; keep anything `pdf-editor.html` uses — check first, since `.signature-dialog` exists in both pages' markup).
+3. Phase 3 — UI/accessibility (the 5 browser failures above): mobile nav at 375–390 px, WCAG AA contrast tokens, skip link, landmarks (no `aside` inside `main`), labelled settings panel, `tabindex="0"` and a label on `#canvas-scroller`, an editor h1 when a document is open, keyboard workflow.
+4. Phase 4 — SEO/GEO/AEO and branding: FAQPage JSON-LD matching the Home FAQ; author placeholder `[AUTHOR NAME - to be confirmed by user]`; one h1 per page; expanded `llms.txt`; maskable icon; sitemap date from build date and `pdf-editor.html` added; editor meta/canonical/OG; JSON-LD wording "PDF Editor"; two-tier icon set from the user's new logo (the logo file isn't in the repo yet; ask the user for it).
+5. Cleanup defaults: delete `src/ui/dialogs.js`, `src/ui/nav.js` and the six legacy CSS files (`components`, `layout`, `polish`, `responsive`, `reset`, `themes`) after a reference search; move the root debug notes to `docs/archive/`.
+6. Phase 5 README; Phase 6 full verification and the final readiness line.
 
-### Known bugs (open)
-- Home → PDF still opens the retired in-page filler; `pdf-editor.html` is reachable only by direct URL.
-- PNG save always reports success, even when the user cancels.
-- Slider % label lags until the thumb is released.
-- No hash routes, so the browser Back button leaves the app.
-- Contrast failures listed in §3; `#canvas-scroller` not keyboard-focusable.
-- Image type lists disagree (`validate.js` vs `main.js`).
+## 4. Test changes in `97b613e` (for review)
+- `tests/unit/privacy-boundaries.test.js`: Home must say "PDF Editor" (was "PDF Filler") and link to `./pdf-editor.html`. "Create handwritten signature" is now asserted on `pdf-editor.html`, where the dialog lives. `src/pdf/editor.js` and `src/pdf/coords.js` replace the deleted modules in the storage/upload scan, and the deleted modules are asserted absent. This follows the user's decision to make the editor the PDF tool.
+- `tests/unit/validation.test.js`: new test — JPG, PNG and WEBP accepted; HEIC, HEIF and AVIF rejected with a message naming JPG, PNG or WEBP.
+- `tests/e2e/signstudio-debug.spec.js`: `/choose pdf/i` → `/choose (a )?pdf/i`. The old pattern matched the retired filler's "Choose PDF" input. The editor's own tests (`pdf-editor.spec.js`, `product-scope.spec.js`) require the label "Choose a PDF document", and no readable label fits both patterns. The assertion that matters (`accept="application/pdf,.pdf"`) is unchanged.
+- Earlier correction (in `2d92a92`): `tests/unit/editor-engine.test.js` bottom-right resize expectations now `[240,200]` / `[170,200]`. The old values encoded the flipped anchor-label bug.
 
-## 5. Things to be aware of
-- **Upstream test corrected (not weakened):** `tests/unit/editor-engine.test.js` — the bottom-right resize expectations now use anchor `[240,200]` and position `[170,200]`. The old values encoded the flipped anchor-label bug (in y-up space "top" is `y + height`). Covered by `tests/unit/editor-anchor-labels.test.js`.
-- **Coordinate model** (`src/pdf/coords.js`): objects live in *visual page space* (PDF points, origin at the visual bottom-left, y up, after `/Rotate`). The preview rotates clockwise on screen; pdf-lib rotates anticlockwise, so `exportRotation = normalise(pageRotation − itemRotation)`. First text baseline = `min(height, fontSize)` below the top of the box; line height 1.2. Preview and export both go through this module, so don't add a separate conversion path.
-- `exportPdf` takes a `rasterizeText` option. Text that isn't WinAnsi is drawn as a PNG. Without a rasterizer it throws a plain-language error that doesn't mention "WinAnsi".
+## 5. Technical notes
+- **Coordinate model** (`src/pdf/coords.js`): objects live in visual page space (PDF points, origin at the visual bottom-left, y up, after `/Rotate`). Preview and export both go through this module; don't add a second conversion path. `exportRotation = normalise(pageRotation − itemRotation)`. First text baseline = `min(height, fontSize)` below the box top; line height 1.2. Text that isn't WinAnsi is drawn as a PNG via the `rasterizeText` option.
+- **Routing** (`src/main.js`): `route()` runs on load and on `hashchange`; unknown hashes show Home; `#pdf` uses `location.replace('pdf-editor.html')`, so Back doesn't loop.
+- **Image types**: `src/signature/validate.js` is the single check (JPG, PNG, WEBP, ≤ 24 MB); the input's `accept` matches.
 
-## 6. Exact next task — Phase 2 Home integration
-
-Goal: make `pdf-editor.html` the PDF tool, reachable from Home and the menu, with working hash routes.
-
-1. `index.html`
-   - Main nav (`aria-label` containing "main") → 3 **links**: `#home`, `#cleaner` (text includes "Image"), `pdf-editor.html` (text includes "PDF").
-   - Home tool cards → anchors that keep `data-open="cleaner"` (href `#cleaner`) and `data-open="pdf"` (href `pdf-editor.html`, labelled "PDF Editor").
-   - Remove the old PDF panel and `signature-dialog`; move the FAQ (4 Q&As) onto Home.
-   - Logo is a link named "SignStudio" pointing at `./` / `#home`.
-2. `src/main.js`
-   - Remove the `PdfFiller` / `createSignaturePad` imports and code.
-   - Routing: show a view from `location.hash` on load and on `hashchange`; `#pdf` → `location.replace('pdf-editor.html')`; unknown or empty → home.
-   - Threshold/size sliders: update the `%` label on `input`, keep processing on `change`.
-   - Download: toast `result.message` from `savePng` (it already returns a cancelled message on `AbortError`).
-   - Use `validateImageFile` from `src/signature/validate.js` instead of the duplicate check.
-3. `tests/unit/privacy-boundaries.test.js` — file list: remove `simple-pdf-filler`, add `src/pdf/editor.js` and `src/pdf/coords.js`.
-4. Then delete `src/pdf/simple-pdf-filler.js` and `src/signature/signature-pad.js` if `grep -rn` finds no other users.
-
-Tests this should turn green: browser #1, #3–#8 in §3. Must stay green: `signstudio-debug` "PDF input remains a local file picker" (clicks `[data-open="pdf"]`, then expects label `/choose pdf/i` with `accept="application/pdf,.pdf"`; the editor's "Choose a PDF document" input satisfies this), and `[data-open]` cards visible on Home.
-
-Files to inspect first: `index.html`, `src/main.js`, `src/signature/export-png.js`, `src/signature/validate.js`, `src/platform/file-io.js`, `src/pdf/simple-pdf-filler.js`, `src/signature/signature-pad.js`, `tests/unit/privacy-boundaries.test.js`, `tests/e2e/readiness.spec.js`, `tests/e2e/product-scope.spec.js`, `tests/e2e/signstudio-debug.spec.js`, `pdf-editor.html`, `vite.config.js`.
-
-## 7. Commands and environment
+## 6. Commands and environment
 
 ```bash
-npm ci                         # install exact versions
-npm run lint                   # ESLint (recommended rules)
-npm test                       # node:test unit tests (tests/unit)
-npm run build                  # Vite build (base /SignStudio/, inputs index.html + pdf-editor.html)
-npx playwright install chromium   # once, locally
-npm run test:e2e               # Playwright; web server serves dist at /SignStudio/
+npm ci
+npm run lint
+npm test
+npm run build
+npx playwright install chromium   # once
+npm run test:e2e                  # serves dist at /SignStudio/; rebuild after every source change
 pip install detect-secrets==1.5.0
-npm run scan:secrets           # tracked + untracked files vs .secrets.baseline
-npm run scan:secrets:history   # every commit's added lines
+npm run scan:secrets
+npm run scan:secrets:history
 ```
 
-- Windows (`D:\SignStudio`): same npm scripts. Run `scan:secrets` after `pip install detect-secrets==1.5.0` (needs `detect-secrets-hook` on PATH). Run gitleaks before `Approve-Release`, as the user plans.
-- Playwright config: keep any local browser-path override **outside the repo** (spec rule). The repo `playwright.config.*` is unchanged.
+- **Always rebuild before browser tests.** They run against `dist`, so a stale build gives false failures.
+- Windows checkout (`D:\SignStudio`): same scripts. The user runs gitleaks there before `Approve-Release`.
+- Keep any local Playwright browser-path override outside the repository.
 
-## 8. Hard rules still in force
+## 7. Hard rules still in force
 - No deploy, publish, Pages settings or releases; deployment waits for `Approve-Release`.
 - Never touch `main`; no force-push; no merge. Push only with the user's approval.
-- No persistence (IndexedDB, localStorage, sessionStorage, cookies), no uploads, no file/signature data in URLs, no CSP unless asked, no saved-signature library, passwords or backups.
-- Secret scan before every commit and on history. Never print or commit secrets.
-- Small logical commits, tests separate from fixes. Fix causes, not tests (say so if a test is wrong).
+- No persistence, no uploads, no file or signature data in URLs, no CSP unless asked, no saved-signature library, passwords or backups.
+- Secret scan before each commit and on history; never print or commit secrets.
+- Small logical commits, tests separate from fixes. Fix causes, not tests (say so when a test is wrong).
 - Stop and ask on credentials, pushes, decisions outside the defaults, or a fix that fails after 3 attempts.
 
-## 9. Uncommitted changes
-None at `2d92a92` (`git status`: clean). The only change after that is this file, committed locally as described in §1.
+## 8. Uncommitted changes
+None at `fce5196` (`git status` clean). The only later change is this file.
