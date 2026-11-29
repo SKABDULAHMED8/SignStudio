@@ -1,9 +1,8 @@
 import '../styles/app.css';
 import { WorkerClient } from './platform/worker-client.js';
 import { decodeImageFile, savePng } from './platform/file-io.js';
-import { DEFAULT_PROCESSING_SETTINGS, MAX_INPUT_BYTES } from './signature/processing/constants.js';
-import { PdfFiller } from './pdf/simple-pdf-filler.js';
-import { createSignaturePad } from './signature/signature-pad.js';
+import { DEFAULT_PROCESSING_SETTINGS } from './signature/processing/constants.js';
+import { validateImageFile } from './signature/validate.js';
 
 const $ = selector => document.querySelector(selector);
 const toast = message => {
@@ -17,27 +16,6 @@ const toast = message => {
 let source = null;
 let result = null;
 let worker = null;
-let pdf = null;
-let finalPdfUrl = null;
-const signatureDialog = $('#signature-dialog');
-const signaturePad = createSignaturePad($('#signature-canvas'));
-$('#pdf-create-signature').addEventListener('click', () => {
-  signaturePad.clear();
-  signatureDialog.showModal();
-});
-$('#signature-clear').addEventListener('click', () => signaturePad.clear());
-$('#signature-cancel').addEventListener('click', () => signatureDialog.close());
-$('#signature-use').addEventListener('click', async () => {
-  if (!pdf) return;
-  try {
-    const blob = await signaturePad.exportPng();
-    const file = new File([blob], 'handwritten-signature.png', { type: 'image/png' });
-    await pdf.addPhoto(file);
-    signatureDialog.close();
-  } catch (error) {
-    toast(error.message || 'Signature could not be added.');
-  }
-});
 
 function clearImagePreview() {
   const canvas = $('#result-canvas');
@@ -63,37 +41,37 @@ function releaseImage() {
   clearImagePreview();
 }
 
-function clearPdf() {
-  if (signatureDialog.open) signatureDialog.close();
-  signaturePad.clear();
-  pdf?.clear();
-  pdf = null;
-  if (finalPdfUrl) URL.revokeObjectURL(finalPdfUrl);
-  finalPdfUrl = null;
-  $('#pdf-final-preview').removeAttribute('src');
-  $('#pdf-layout').classList.add('is-hidden');
-  $('#pdf-final').classList.add('is-hidden');
-  $('#pdf-start').classList.remove('is-hidden');
-  $('#pdf-picker').value = '';
-}
+// Hash routes: #home and #cleaner are views on this page; #pdf opens the PDF editor page.
+// Each view change is a real history entry, so the browser Back button works.
+const VIEWS = ['home', 'cleaner'];
+let currentView = null;
 
 function showView(name) {
   document.querySelectorAll('[data-panel]').forEach(panel => {
     panel.classList.toggle('active', panel.dataset.panel === name);
   });
-  document.querySelectorAll('[data-view]').forEach(button => {
-    button.classList.toggle('active', button.dataset.view === name);
+  document.querySelectorAll('[data-view]').forEach(link => {
+    const active = link.dataset.view === name;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   });
   if (name !== 'cleaner') releaseImage();
-  if (name !== 'pdf' && pdf) clearPdf();
+  if (currentView !== null && currentView !== name) window.scrollTo(0, 0);
+  currentView = name;
 }
 
-document.querySelectorAll('[data-view]').forEach(button => {
-  button.addEventListener('click', () => showView(button.dataset.view));
-});
-document.querySelectorAll('[data-open]').forEach(button => {
-  button.addEventListener('click', () => showView(button.dataset.open));
-});
+function route() {
+  const name = decodeURIComponent(location.hash.slice(1));
+  if (name === 'pdf') {
+    location.replace('pdf-editor.html');
+    return;
+  }
+  showView(VIEWS.includes(name) ? name : 'home');
+}
+
+window.addEventListener('hashchange', route);
+route();
 
 const imagePicker = $('#image-picker');
 const imageDrop = $('#image-drop');
@@ -114,12 +92,8 @@ imageDrop.addEventListener('drop', event => {
 async function loadImage(file) {
   if (!file) return;
   try {
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      throw new TypeError('Choose a JPG, PNG or WEBP image.');
-    }
-    if (file.size <= 0 || file.size > MAX_INPUT_BYTES) {
-      throw new RangeError('Image must be smaller than 24 MB.');
-    }
+    const check = validateImageFile(file);
+    if (!check.valid) throw new TypeError(check.message);
     releaseImage();
     source = await decodeImageFile(file);
     $('#source-name').textContent = file.name;
@@ -179,12 +153,20 @@ async function processImage() {
   }
 }
 
+// Labels follow the slider while it moves ('input'); the image is reprocessed once the
+// value is committed ('change'), so dragging does not start a new job on every step.
+function updateSliderLabels() {
+  ['threshold', 'shadow', 'noise'].forEach(key => {
+    $('#' + key + '-value').textContent = $('#' + key).value + '%';
+  });
+  $('#margin-value').textContent = $('#margin').value + ' px';
+}
+['threshold', 'shadow', 'noise', 'margin'].forEach(id => {
+  $('#' + id).addEventListener('input', updateSliderLabels);
+});
 ['threshold', 'shadow', 'noise', 'margin', 'ink', 'output-size'].forEach(id => {
   $('#' + id).addEventListener('change', () => {
-    ['threshold', 'shadow', 'noise'].forEach(key => {
-      $('#' + key + '-value').textContent = $('#' + key).value + '%';
-    });
-    $('#margin-value').textContent = $('#margin').value + ' px';
+    updateSliderLabels();
     if (source) processImage();
   });
 });
@@ -192,8 +174,9 @@ async function processImage() {
 $('#download-png').addEventListener('click', async () => {
   if (!result) return;
   try {
-    await savePng(result);
-    toast('Transparent PNG export is ready.');
+    // savePng reports what happened: saved, downloaded or cancelled by the user.
+    const outcome = await savePng(result);
+    toast(outcome.message);
   } catch (error) {
     toast(error.message || 'PNG export failed.');
   }
@@ -208,81 +191,4 @@ document.querySelectorAll('[data-bg]').forEach(button => {
 
 $('#clear-image').addEventListener('click', releaseImage);
 
-const pdfPicker = $('#pdf-picker');
-$('#choose-pdf').addEventListener('click', () => pdfPicker.click());
-pdfPicker.addEventListener('change', async () => {
-  const file = pdfPicker.files?.[0];
-  if (!file) return;
-  try {
-    clearPdf();
-    pdf = new PdfFiller({
-      canvas: $('#pdf-canvas'),
-      overlay: $('#pdf-overlay'),
-      fieldsContainer: $('#pdf-fields-list'),
-      notify: toast,
-      onPageChange: (page, total) => {
-        $('#pdf-page-title').textContent = 'Page ' + (page + 1) + ' of ' + total;
-        $('#pdf-prev').disabled = page === 0;
-        $('#pdf-next').disabled = page === total - 1;
-      }
-    });
-    await pdf.open(file);
-    $('#pdf-start').classList.add('is-hidden');
-    $('#pdf-layout').classList.remove('is-hidden');
-  } catch (error) {
-    toast(error.message || 'PDF could not be opened.');
-    clearPdf();
-  } finally {
-    pdfPicker.value = '';
-  }
-});
-
-$('#pdf-prev').addEventListener('click', () => pdf?.renderPage(pdf.pageIndex - 1));
-$('#pdf-next').addEventListener('click', () => pdf?.renderPage(pdf.pageIndex + 1));
-$('#pdf-add-text').addEventListener('click', () => pdf?.setTool('text', $('#pdf-text').value));
-$('#pdf-add-photo').addEventListener('click', () => $('#pdf-photo-picker').click());
-$('#pdf-photo-picker').addEventListener('change', async () => {
-  const file = $('#pdf-photo-picker').files?.[0];
-  if (!file) return;
-  try {
-    await pdf?.addPhoto(file);
-  } catch (error) {
-    toast(error.message || 'Photo could not be added.');
-  } finally {
-    $('#pdf-photo-picker').value = '';
-  }
-});
-document.querySelectorAll('[data-mark]').forEach(button => {
-  button.addEventListener('click', () => pdf?.setTool(button.dataset.mark));
-});
-
-$('#pdf-export').addEventListener('click', async () => {
-  try {
-    const bytes = await pdf.export();
-    if (finalPdfUrl) URL.revokeObjectURL(finalPdfUrl);
-    finalPdfUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-    $('#pdf-final-preview').src = finalPdfUrl;
-    $('#pdf-layout').classList.add('is-hidden');
-    $('#pdf-final').classList.remove('is-hidden');
-  } catch (error) {
-    toast(error.message || 'PDF could not be prepared.');
-  }
-});
-
-$('#pdf-download').addEventListener('click', () => {
-  if (!finalPdfUrl) return;
-  const link = document.createElement('a');
-  link.href = finalPdfUrl;
-  link.download = 'signstudio-edited.pdf';
-  link.click();
-});
-$('#pdf-back-edit').addEventListener('click', () => {
-  $('#pdf-final').classList.add('is-hidden');
-  $('#pdf-layout').classList.remove('is-hidden');
-});
-$('#pdf-clear').addEventListener('click', clearPdf);
-
-window.addEventListener('pagehide', () => {
-  releaseImage();
-  clearPdf();
-});
+window.addEventListener('pagehide', releaseImage);

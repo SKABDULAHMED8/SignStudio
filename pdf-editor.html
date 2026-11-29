@@ -146,9 +146,9 @@
     </section>
   </main>
 
-  <dialog class="signature-dialog" id="signature-dialog">
+  <dialog class="signature-dialog" id="signature-dialog" aria-labelledby="signature-dialog-title">
     <form method="dialog">
-      <div class="dialog-heading"><div><p class="eyebrow">SIGNATURE</p><h2>Create handwritten signature</h2></div><button class="dialog-close" value="cancel" aria-label="Close signature dialog">×</button></div>
+      <div class="dialog-heading"><div><p class="eyebrow">SIGNATURE</p><h2 id="signature-dialog-title">Create handwritten signature</h2></div><button class="dialog-close" value="cancel" aria-label="Close signature dialog">×</button></div>
       <p>Draw with a mouse, finger or stylus. The signature remains in memory until you close the document.</p>
       <canvas id="signature-pad" width="1000" height="300" aria-label="Signature drawing area"></canvas>
       <div class="dialog-actions"><button class="secondary-button" id="clear-signature" type="button">Clear</button><span></span><button class="secondary-button" value="cancel">Cancel</button><button class="primary-button" id="use-signature" type="button">Use signature</button></div>
