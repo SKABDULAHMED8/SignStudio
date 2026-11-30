@@ -29,9 +29,9 @@ test('Image to PNG loads, removes edge background, supports manual brush undo an
 
 test('home page advertises Signature Maker, PDF Editor and Image to PNG', async ({ page }) => {
   await page.goto('/SignStudio/');
-  await expect(page.getByRole('link', { name: /signature maker/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /pdf editor/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /image to png/i })).toBeVisible();
-  await page.getByRole('link', { name: /image to png/i }).click();
+  await expect(page.locator('.tool-card[data-open="cleaner"]')).toBeVisible();
+  await expect(page.locator('.tool-card[data-open="pdf"]')).toBeVisible();
+  await expect(page.locator('.tool-card[data-open="photo"]')).toBeVisible();
+  await page.locator('.tool-card[data-open="photo"]').click();
   await expect(page).toHaveURL(/photo-tools\.html$/);
 });

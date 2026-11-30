@@ -187,6 +187,7 @@ test('export from the unsaved-work dialog downloads the current PDF before closi
 test('Reload PDF editor presents export, reload and cancel choices', async ({ page }) => {
   await page.goto('/SignStudio/pdf-editor.html');
   await page.getByLabel(/choose a pdf document/i).setInputFiles({ name: 'reload-guard.pdf', mimeType: 'application/pdf', buffer: await fixture() });
+  await expect(page.locator('#reload-editor')).toBeEnabled();
   await page.locator('#reload-editor').click();
   await expect(page.locator('#unsaved-dialog')).toBeVisible();
   await expect(page.locator('#unsaved-discard')).toHaveText('No thanks, reload');

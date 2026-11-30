@@ -57,10 +57,10 @@ test('home presents only the approved image and PDF tools', async ({ page }) => 
   await expect(page.getByText(/my signatures|saved details|backup password|app password|document archive/i)).toHaveCount(0);
 });
 
-test('image cleaner accepts an image and exposes a transparent PNG export', async ({ page }) => {
+test('Signature Maker accepts an image and exposes a transparent PNG export', async ({ page }) => {
   await page.goto('./');
   await page.locator('[data-open="cleaner"]').click();
-  await expect(page.getByRole('heading', { name: /clean an image and export a transparent png/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /signature maker/i })).toBeVisible();
   const imagePicker = page.getByLabel(/choose image/i);
   await expect(imagePicker).toHaveAttribute('accept', /image/);
   await imagePicker.setInputFiles({ name: 'test-image.png', mimeType: 'image/png', buffer: createPngFixture() });

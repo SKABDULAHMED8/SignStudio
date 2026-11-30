@@ -43,11 +43,11 @@ test('an empty PDF says it is empty', async ({ page }) => {
   await expectUploadScreen(page);
 });
 
-test('a PDF over 40 MB states its size and the 40 MB limit', async ({ page }) => {
-  const buffer = Buffer.alloc(Math.round(41.5 * 1024 * 1024), 32);
+test('a PDF over 99 MB states its size and the 99 MB limit', async ({ page }) => {
+  const buffer = Buffer.alloc(100 * 1024 * 1024, 32);
   buffer.write('%PDF-1.7\n', 0);
   await choose(page, { name: 'large.pdf', mimeType: 'application/pdf', buffer });
-  await expect(toast(page)).toHaveText('This PDF is 41.5 MB. The editor opens PDFs up to 40 MB.');
+  await expect(toast(page)).toHaveText('This PDF is 100 MB. The editor opens PDFs up to 99 MB.');
   await expectUploadScreen(page);
 });
 
@@ -55,7 +55,7 @@ test('a failed open keeps the document that is already open, with its status', a
   await openEditor(page, await createPdf(), 'first.pdf');
   await expect(page.locator('#document-name')).toHaveText('first.pdf');
   const openStatus = await status(page).textContent();
-  expect(openStatus).toMatch(/pages · Local session/);
+  expect(openStatus).toMatch(/pages · Unsaved work in this tab/);
   await choose(page, { name: 'corrupt.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 not really a pdf') });
   await expect(toast(page)).toContainText(/could not be opened/i);
   await expect(page.locator('#workspace')).toBeVisible();

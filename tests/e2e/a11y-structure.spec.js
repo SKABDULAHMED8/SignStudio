@@ -15,7 +15,7 @@ async function expectLandmarks(page, { footer }) {
   await expect(page.locator('main aside, main [role="complementary"]')).toHaveCount(0);
 }
 
-for (const { name, url } of [{ name: 'Home', url: './' }, { name: 'image cleaner', url: './#cleaner' }]) {
+for (const { name, url } of [{ name: 'Home', url: './' }, { name: 'Signature Maker', url: './#cleaner' }]) {
   test(`${name}: one h1 and header, main and footer landmarks`, async ({ page }) => {
     await page.goto(url);
     await expectOneVisibleH1(page);
@@ -45,12 +45,12 @@ for (const { name, url } of [{ name: 'Home', url: './' }, { name: 'PDF editor', 
   });
 }
 
-test('the skip link on the image cleaner keeps the cleaner view open', async ({ page }) => {
+test('the skip link on the Signature Maker keeps the Signature Maker view open', async ({ page }) => {
   await page.goto('./#cleaner');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
-  await expect(page.getByRole('heading', { name: /clean an image and export a transparent png/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /signature maker/i })).toBeVisible();
 });
 
 test('the cleaner settings panel is a labelled region', async ({ page }) => {

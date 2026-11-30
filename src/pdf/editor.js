@@ -563,7 +563,7 @@ async function showOpenedPdf(file, bytes, pdfjs, PDFDocument, pdfJsDocument, pdf
   if (!state.navigationArmed) { history.pushState({ signStudioPdfGuard: true }, '', location.href); state.navigationArmed = true; }
   $('#document-name').textContent = file.name; $('#workspace-title').textContent = `Editing ${file.name}`; setStatus(`${pdfJsDocument.numPages} pages · Unsaved work in this tab`);
   $('#upload-screen').classList.add('is-hidden'); $('#workspace').classList.remove('is-hidden');
-  $('#close-document').disabled = false; $('#export-pdf').disabled = false;
+  $('#close-document').disabled = false; $('#export-pdf').disabled = false; $('#reload-editor').disabled = false;
   buildPageList(); renderFormFields(); renderInspector(); renderAddedObjects(); syncHistoryButtons();
   state.scale = Math.min(1.25, Math.max(.5, ($('#canvas-scroller').clientWidth - 40) / (await pdfJsDocument.getPage(1)).getViewport({scale:1}).width));
   await renderPage(0);
@@ -619,7 +619,7 @@ async function closeDocument() {
   for (const canvas of [pdfCanvas, objectCanvas]) { canvas.width = 0; canvas.height = 0; canvas.removeAttribute('style'); }
   $('#canvas-stage').style.width = ''; $('#canvas-stage').style.height = '';
   $('#workspace').classList.add('is-hidden'); $('#upload-screen').classList.remove('is-hidden');
-  $('#close-document').disabled = true; $('#export-pdf').disabled = true;
+  $('#close-document').disabled = true; $('#export-pdf').disabled = true; $('#reload-editor').disabled = true;
   $('#document-name').textContent = 'PDF Editor'; $('#workspace-title').textContent = 'PDF editing workspace'; setStatus('No document open');
   $('#page-list').replaceChildren(); $('#interactive-fields').replaceChildren();
   renderInspector(); syncHistoryButtons(); $('#pdf-file').value = ''; updateTool('select');
