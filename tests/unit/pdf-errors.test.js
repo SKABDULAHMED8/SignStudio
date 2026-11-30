@@ -30,12 +30,18 @@ test('pdf errors: an empty PDF says it is empty', async () => {
   });
 });
 
-test('pdf errors: a PDF over 40 MB states its size and the limit', async () => {
+test('pdf errors: PDFs below 60 MB and up to the 99 MB cap are accepted', async () => {
   const { checkPdfFile, PDF_MAX_BYTES } = await load();
-  assert.equal(PDF_MAX_BYTES, 40 * MB);
-  assert.doesNotThrow(() => checkPdfFile({ name: 'a.pdf', type: 'application/pdf', size: 40 * MB }));
-  assert.throws(() => checkPdfFile({ name: 'a.pdf', type: 'application/pdf', size: 41.5 * MB }), {
-    message: 'This PDF is 41.5 MB. The editor opens PDFs up to 40 MB.'
+  assert.equal(PDF_MAX_BYTES, 99 * MB);
+  for (const size of [1 * MB, 59 * MB, 60 * MB, 98 * MB, 99 * MB]) {
+    assert.doesNotThrow(() => checkPdfFile({ name: 'a.pdf', type: 'application/pdf', size }), `${size / MB} MB should be accepted`);
+  }
+});
+
+test('pdf errors: a PDF above 99 MB states the actual size and the hard limit', async () => {
+  const { checkPdfFile } = await load();
+  assert.throws(() => checkPdfFile({ name: 'a.pdf', type: 'application/pdf', size: 100 * MB }), {
+    message: 'This PDF is 100 MB. The editor opens PDFs up to 99 MB.'
   });
 });
 
