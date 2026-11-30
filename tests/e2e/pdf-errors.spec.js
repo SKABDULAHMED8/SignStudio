@@ -2,6 +2,9 @@
 // technical error, and leaves the editor in a correct, usable state.
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
+import { mkdtemp, rm, truncate, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createPdf, openEditor } from './fixtures.js';
 
 const fixturePath = name => new URL(`../fixtures/${name}`, import.meta.url);
@@ -44,11 +47,17 @@ test('an empty PDF says it is empty', async ({ page }) => {
 });
 
 test('a PDF over 99 MB states its size and the 99 MB limit', async ({ page }) => {
-  const buffer = Buffer.alloc(100 * 1024 * 1024, 32);
-  buffer.write('%PDF-1.7\n', 0);
-  await choose(page, { name: 'large.pdf', mimeType: 'application/pdf', buffer });
-  await expect(toast(page)).toHaveText('This PDF is 100 MB. The editor opens PDFs up to 99 MB.');
-  await expectUploadScreen(page);
+  const directory = await mkdtemp(join(tmpdir(), 'signstudio-large-pdf-'));
+  const filePath = join(directory, 'large.pdf');
+  try {
+    await writeFile(filePath, '%PDF-1.7\n');
+    await truncate(filePath, 100 * 1024 * 1024);
+    await page.locator('#pdf-file').setInputFiles(filePath);
+    await expect(toast(page)).toHaveText('This PDF is 100 MB. The editor opens PDFs up to 99 MB.');
+    await expectUploadScreen(page);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test('a failed open keeps the document that is already open, with its status', async ({ page }) => {

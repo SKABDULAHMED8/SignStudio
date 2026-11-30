@@ -520,7 +520,7 @@ async function rasterizeText(text, placement) {
   if (!blob) throw userError('Text could not be prepared for the PDF.');
   return { bytes: new Uint8Array(await blob.arrayBuffer()), width: canvas.width / pixelsPerPoint, height: canvas.height / pixelsPerPoint };
 }
-const openStatus = () => (state.pdfJsDocument ? `${state.pdfJsDocument.numPages} pages · Local session` : 'No document open');
+const openStatus = () => (state.pdfJsDocument ? `${state.pdfJsDocument.numPages} pages · Unsaved work in this tab` : 'No document open');
 
 // Opens a PDF. On any failure the previous state is kept: if a document was already open
 // it stays open with its status; otherwise the upload screen shows "No document open".
