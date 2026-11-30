@@ -27,7 +27,7 @@ test('legacy storage, account, password, backup and signing-service modules are 
 
 test('home page presents approved tools, the static app manifest and no persistent document features', async () => {
   const html = await read('index.html');
-  assert.match(html, /Image Background Cleaner/);
+  assert.match(html, /Signature Maker/);
   assert.match(html, /PDF Editor/);
   assert.match(html, /href="\.\/pdf-editor\.html"/);
   assert.match(html, /href="\/SignStudio\/site\.webmanifest"/);

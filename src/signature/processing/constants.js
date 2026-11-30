@@ -5,7 +5,7 @@ export const INK_PROFILES = Object.freeze({
   green: Object.freeze({ hueMin: 90, hueMax: 160, saturationMin: 0.18, brightnessMax: 0.9 })
 });
 export const DEFAULT_PROCESSING_SETTINGS = Object.freeze({
-  ink: 'blue', sensitivity: 0.58, noiseRemoval: 0.45, cropMargin: 12,
+  ink: 'auto', sensitivity: 0.58, noiseRemoval: 0.45, cropMargin: 12,
   strokeThickness: 0, outputSize: 1024, lightingStrength: 0.72
 });
 export const OUTPUT_SIZES = Object.freeze([512, 1024, 2048, 'original']);

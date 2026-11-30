@@ -14,3 +14,28 @@
 @media(max-width:620px){.editor-page{height:100dvh}.editor-topbar{height:56px;padding:0 12px;gap:10px}.editor-brand{font-size:18px}.document-title strong{max-width:40vw;font-size:11px}.document-title span{font-size:9px}.top-actions{gap:6px}.icon-button{width:32px;height:32px}.top-actions .primary-button{min-height:33px;padding:7px 10px;font-size:11px}.editor-app{height:calc(100dvh - 56px)}.upload-screen{padding:14px}.upload-panel{padding:34px 20px}.upload-panel h1{font-size:30px}.workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:relative}.page-rail{display:none}.document-workspace{min-height:0}.tool-row{gap:4px;padding:6px 7px;min-height:52px}.tool-separator{display:none}.tool-button{min-width:34px;height:36px;padding:3px}.tool-button small{font-size:8px}.tool-group{gap:1px}.zoom-controls{gap:3px}.zoom-controls output{min-width:38px;font-size:10px}.zoom-preset{height:27px;padding:0 6px;font-size:9px}.canvas-scroller{padding:12px 8px 18px}.workspace-footer{min-height:35px;padding:5px 8px}.workspace-footer #workspace-hint{display:none}.workspace-footer #page-indicator{flex:1}.inspector{top:56px;width:min(360px,94vw)}.signature-dialog{padding:15px}.signature-dialog canvas{height:160px}.dialog-actions{flex-wrap:wrap}.dialog-actions span{display:none}.dialog-actions button{flex:1}.object-actions{flex-wrap:wrap}}
 @media(max-width:380px){.tool-button{min-width:30px}.tool-button small{font-size:7px}.zoom-controls .zoom-preset{display:none}.document-title{display:none}.editor-topbar{justify-content:space-between}}
 @media(orientation:landscape) and (max-height:520px) and (max-width:900px){.tool-row{min-height:44px}.canvas-scroller{padding:8px}.inspector{top:56px}}
+
+/* Added objects: a compact dropdown with its own bounded scroll viewport. */
+.added-objects-section{padding-bottom:12px;margin-bottom:14px}
+.added-objects-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;padding:0;margin:0;border:0;background:transparent;text-align:left;cursor:pointer}
+.added-objects-toggle>span:first-child{display:flex;align-items:center;gap:8px}
+.object-count{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#eaf0fb;color:#244d94;font-size:10px;font-weight:750;font-variant-numeric:tabular-nums}
+.dropdown-chevron{color:#596579;transition:transform .16s ease}
+.added-objects-toggle[aria-expanded=true] .dropdown-chevron{transform:rotate(180deg)}
+.added-object-list{display:grid;gap:5px;max-height:210px;margin-top:10px;padding:2px 4px 2px 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.added-object-list:focus-visible{outline:2px solid #8fb4f4;outline-offset:2px;border-radius:6px}
+.added-object-row{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;width:100%;min-height:43px;padding:6px 8px;border:1px solid #e3e8ef;border-radius:7px;background:#fff;color:#344054;text-align:left;cursor:pointer}
+.added-object-row:hover{background:#f5f8fc;border-color:#c9d6e8}
+.added-object-row[aria-pressed=true]{border-color:#8ba9df;background:#edf3ff;color:#244d94}
+.added-object-type{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;background:#f1f4f8;color:#315fba;font-size:14px;font-weight:750}
+.added-object-details{display:grid;min-width:0;gap:3px}
+.added-object-details strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700}
+.added-object-details small{color:#687587;font-size:9px;line-height:1.25}
+.photo-tools-section{padding-bottom:14px}
+.photo-tool-link{display:block;margin-top:8px;padding:9px 10px;border:1px solid #dce3ec;border-radius:7px;background:#f8fafc;color:#315fba;font-size:10px;font-weight:650;text-decoration:none}
+.photo-tool-link:hover{background:#eef4ff;border-color:#b9cbea;text-decoration:underline}
+.unsaved-dialog{max-width:min(560px,calc(100vw - 24px))}
+.unsaved-dialog>p{margin:12px 0 18px;color:#596579;font-size:12px;line-height:1.65}
+.unsaved-actions{flex-wrap:wrap;justify-content:flex-end}
+.unsaved-actions .primary-button{margin-right:auto}
+@media(max-width:620px){.added-object-list{max-height:170px}.unsaved-actions{display:grid;grid-template-columns:1fr}.unsaved-actions .primary-button{margin-right:0}}

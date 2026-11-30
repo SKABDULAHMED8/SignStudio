@@ -78,3 +78,26 @@ test('sensitivity slider has deterministic monotonic edge retention', () => {
   const strong = createInkMask(image, [250, 250, 250], { ink: 'blue', sensitivity: 0.9 });
   assert.ok(strong[0] >= weak[0]);
 });
+
+
+test('signature pipeline: automatic ink mode extracts black ink from a white page without recolouring it blue', async () => {
+  const { processSignature } = await import('../../src/signature/processing/pipeline.js');
+  const width = 64, height = 40;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let pixel = 0; pixel < width * height; pixel++) data.set([255, 255, 255, 255], pixel * 4);
+  for (let x = 12; x <= 50; x++) {
+    const y = 18 + Math.round(Math.sin(x / 5) * 5);
+    data.set([20, 22, 26, 255], (y * width + x) * 4);
+    if (y + 1 < height) data.set([34, 36, 40, 255], ((y + 1) * width + x) * 4);
+  }
+  const result = processSignature({ width, height, data });
+  const pixel = result.image.data;
+  assert.ok(result.image.width > 0 && result.image.height > 0);
+  assert.equal(result.settings.ink, 'auto');
+  assert.equal(pixel[3], 0, 'outer white paper should become transparent after cropping');
+  const ink = Array.from({ length: pixel.length / 4 }, (_, index) => index)
+    .find(index => pixel[index * 4 + 3] > 0);
+  assert.notEqual(ink, undefined, 'black ink should remain visible');
+  assert.ok(pixel[ink * 4] < 100 && pixel[ink * 4 + 1] < 100 && pixel[ink * 4 + 2] < 100,
+    'automatic mode should preserve a dark ink colour instead of forcing it to blue');
+});

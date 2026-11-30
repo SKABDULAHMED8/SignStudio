@@ -52,7 +52,7 @@ export function normalizeLighting(imageData, paperColor, strength = 0.72) {
 export function createInkMask(imageData, paperColor, settings = {}) {
   const options = { ...DEFAULT_PROCESSING_SETTINGS, ...settings };
   const profile = INK_PROFILES[options.ink];
-  if (!profile) throw new RangeError(`Unsupported ink profile: ${options.ink}`);
+  if (!profile && options.ink !== 'auto') throw new RangeError(`Unsupported ink profile: ${options.ink}`);
   const mask = new Float32Array(imageData.width * imageData.height);
   const paperBrightness = (paperColor[0] + paperColor[1] + paperColor[2]) / (3 * 255);
   const sensitivity = clamp(options.sensitivity);
@@ -65,15 +65,21 @@ export function createInkMask(imageData, paperColor, settings = {}) {
     if (imageData.data[i + 3] === 0) continue;
     const hsv = rgbToHsv(imageData.data[i], imageData.data[i + 1], imageData.data[i + 2]);
     const brightness = hsv.v;
+    const neutralInk = hsv.s <= 0.48 && brightness <= 0.84;
+    const blueInk = hsv.h >= 190 && hsv.h <= 265 && hsv.s >= 0.12 && brightness <= 0.97;
+    const redInk = (hsv.h <= 20 || hsv.h >= 340) && hsv.s >= 0.14 && brightness <= 0.97;
+    const greenInk = hsv.h >= 75 && hsv.h <= 175 && hsv.s >= 0.12 && brightness <= 0.97;
     let hueMatches = false;
     if (options.ink === 'black') hueMatches = hsv.s <= profile.saturationMax && brightness <= profile.brightnessMax + sensitivity * 0.22;
     if (options.ink === 'blue') hueMatches = hsv.h >= profile.hueMin && hsv.h <= profile.hueMax && hsv.s >= profile.saturationMin && brightness <= profile.brightnessMax;
     if (options.ink === 'red') hueMatches = (hsv.h <= profile.hueLowMax || hsv.h >= profile.hueHighMin) && hsv.s >= profile.saturationMin && brightness <= profile.brightnessMax;
     if (options.ink === 'green') hueMatches = hsv.h >= profile.hueMin && hsv.h <= profile.hueMax && hsv.s >= profile.saturationMin && brightness <= profile.brightnessMax;
+    if (options.ink === 'auto') hueMatches = neutralInk || blueInk || redInk || greenInk;
     const darkness = paperBrightness - brightness;
     const requiredContrast = contrastFloor * (options.ink === 'black' ? 0.78 : 1);
     if (!hueMatches || darkness <= requiredContrast) continue;
-    const hueStrength = options.ink === 'black' ? 1 : clamp((hsv.s - profile.saturationMin) / 0.42 + 0.5);
+    const hueStrength = options.ink === 'black' || (options.ink === 'auto' && neutralInk)
+      ? 1 : clamp((hsv.s - (profile?.saturationMin ?? 0.12)) / 0.42 + 0.5);
     mask[pixel] = clamp((darkness - requiredContrast) / alphaRamp) * hueStrength;
   }
   return mask;
@@ -176,6 +182,12 @@ export function processTransparentSignature(imageData, settings = {}) {
   return { image: size.scale < 1 ? resizeNearestPremultiplied(recolored, size.width, size.height) : recolored, settings: options, source: 'drawing' };
 }
 
+function withAlpha(imageData, alpha) {
+  const output = new Uint8ClampedArray(imageData.data);
+  for (let pixel = 0; pixel < alpha.length; pixel++) output[pixel * 4 + 3] = alpha[pixel];
+  return { width: imageData.width, height: imageData.height, data: output };
+}
+
 export function processSignature(imageData, settings = {}) {
   const options = { ...DEFAULT_PROCESSING_SETTINGS, ...settings };
   if (imageData.width * imageData.height > MAX_INPUT_PIXELS) throw new RangeError('Image is too large to process');
@@ -186,8 +198,13 @@ export function processSignature(imageData, settings = {}) {
   // dark ink to paper-white and erase the very signal the mask needs.
   const mask = createInkMask(imageData, paper, options);
   const alpha = removeNoise(calculateAlpha(mask, imageData.width, imageData.height, options.sensitivity), imageData.width, imageData.height, options.noiseRemoval);
-  const cropped = cropToContent(normalised, alpha, options.cropMargin);
-  const recolored = recolorInk(cropped, ({ blue: '#2459d3', black: '#17191f', red: '#c93636', green: '#198452' })[options.ink], cropped.alpha);
+  // Auto mode preserves the selected pen's natural RGB values. Lighting
+  // normalization is useful for recoloured output but can brighten black ink.
+  const colourSource = options.ink === 'auto' ? imageData : normalised;
+  const cropped = cropToContent(colourSource, alpha, options.cropMargin);
+  const recolored = options.ink === 'auto'
+    ? withAlpha(cropped, cropped.alpha)
+    : recolorInk(cropped, ({ blue: '#2459d3', black: '#17191f', red: '#c93636', green: '#198452' })[options.ink], cropped.alpha);
   const size = resizeOutput(recolored, options.outputSize);
   return { image: size.scale < 1 ? resizeNearestPremultiplied(recolored, size.width, size.height) : recolored, paperColor: paper, settings: options };
 }

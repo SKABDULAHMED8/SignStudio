@@ -41,10 +41,11 @@ test('phase 4: the PDF editor page has its own canonical URL, description, previ
   }
 });
 
-test('phase 4: the sitemap lists both pages', async () => {
+test('phase 4: the sitemap lists Home and both tool pages', async () => {
   const sitemap = await text('public/sitemap.xml');
   assert.ok(sitemap.includes(`<loc>${BASE}</loc>`));
   assert.ok(sitemap.includes(`<loc>${BASE}pdf-editor.html</loc>`));
+  assert.ok(sitemap.includes(`<loc>${BASE}photo-tools.html</loc>`));
 });
 
 test('phase 4: the build stamps every sitemap lastmod with the build date', async () => {
@@ -54,9 +55,9 @@ test('phase 4: the build stamps every sitemap lastmod with the build date', asyn
   assert.match(await text('vite.config.js'), /stampSitemap/);
 });
 
-test('phase 4: llms.txt explains both tools, their limits and the privacy model', async () => {
+test('phase 4: llms.txt explains all three tools, their limits and the privacy model', async () => {
   const llms = await text('public/llms.txt');
-  for (const pattern of [/PDF Editor/, new RegExp(`${BASE.replace(/[./]/g, '\\$&')}pdf-editor\\.html`), /40 MB/, /not selectable/i, /password-protected/i, /does not upload/i, /JPG, PNG (or|and) WEBP/i, /## FAQ/]) {
+  for (const pattern of [/PDF Editor/, new RegExp(`${BASE.replace(/[./]/g, '\\$&')}pdf-editor\\.html`), /99 MB/, /not selectable/i, /password-protected/i, /does not upload/i, /JPG, PNG (or|and) WEBP/i, /Image to PNG/i, /Signature Maker/i, /photo-tools\.html/, /## FAQ/]) {
     assert.match(llms, pattern);
   }
 });
@@ -104,4 +105,13 @@ test('phase 4: the share image is 1200 x 630 and the unused JPG copy is removed'
   assert.deepEqual([png.width, png.height], [1200, 630]);
   await assert.rejects(access(new URL('public/social-preview.jpg', ROOT)), 'social-preview.jpg is not referenced and should be removed');
   assert.ok((await stat(new URL('public/social-preview.png', ROOT))).size < 400 * 1024, 'share image stays under 400 KB');
+});
+
+test('phase 4: Image to PNG has its own canonical URL and local app icons', async () => {
+  const html = await text('photo-tools.html');
+  assert.ok(html.includes(`rel="canonical" href="${BASE}photo-tools.html"`));
+  for (const href of ['/SignStudio/favicon.ico', '/SignStudio/favicon.svg', '/SignStudio/apple-touch-icon.png', '/SignStudio/site.webmanifest']) {
+    assert.ok(html.includes(`href="${href}"`), href);
+  }
+  assert.match(html, /<title>Image to PNG[^<]*SignStudio[^<]*<\/title>/);
 });

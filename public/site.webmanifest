@@ -1,7 +1,7 @@
 {
-  "name": "SignStudio - Private Image and PDF Tools",
+  "name": "SignStudio - Private Image, Signature and PDF Tools",
   "short_name": "SignStudio",
-  "description": "Clean paper backgrounds from handwriting images and edit PDFs with the PDF Editor, in your browser.",
+  "description": "Create transparent signatures, remove flat image backgrounds, and edit PDFs locally in your browser.",
   "start_url": "/SignStudio/",
   "scope": "/SignStudio/",
   "display": "standalone",

@@ -1,12 +1,12 @@
 # SignStudio
 
-SignStudio is a browser-based utility with three capabilities. Live site (after release approval): https://skabdulahmed8.github.io/SignStudio/
+SignStudio is a browser-based utility with three tools. Live site (after release approval): https://skabdulahmed8.github.io/SignStudio/
 
-1. **Image Background Cleaner**: isolate handwriting or ink from plain paper in browser memory and export a transparent PNG. It is not a general-purpose photo cutout tool.
-2. **PDF Editor** (`pdf-editor.html`): open PDFs up to 40 MB, fill supported interactive fields and add text, dates, ticks, crosses or photos to PDF pages.
-3. **Handwritten Signature**: draw a signature with a mouse, finger or stylus, then place and reposition it on a PDF page. SignStudio does not apply cryptographic digital certificates or verify signer identity.
+1. **Signature Maker**: isolate handwriting or ink from plain paper in browser memory and export a transparent PNG. Automatic ink detection preserves black and coloured ink. It is not a general-purpose photo cutout tool.
+2. **Image to PNG** (`photo-tools.html`): remove flat backgrounds connected to the image edge, then refine with manual erase, restore-original or draw brushes. Undo, redo and transparent PNG export are included. Complex backgrounds may need manual correction.
+3. **PDF Editor** (`pdf-editor.html`): open PDFs up to 99 MB, fill supported interactive fields and add text, dates, ticks, crosses, photos or handwritten signatures. Drawn signatures can be positioned and resized. SignStudio does not apply cryptographic digital certificates or verify signer identity.
 
-**Development branch:** `feature/deployment-readiness`  
+**Development branch:** `work`  
 **Production status:** Not approved for release. The live `main` branch remains unchanged until explicit `Approve-Release` approval.
 
 ## Privacy and data lifecycle
@@ -17,7 +17,7 @@ SignStudio is a browser-based utility with three capabilities. Live site (after 
 - The application does not use IndexedDB, localStorage, sessionStorage, cookies or a service worker.
 - The application does not register background sync or cache user files.
 - Active files and intermediate results exist in browser memory only while the workspace is open.
-- Use **Clear workspace** or close the tab when finished. Clearing releases app-owned references and resources where possible. Browser memory reclamation remains browser-controlled. This is not secure physical memory erasure.
+- Use **Clear workspace** or close the tab when finished. The PDF editor warns before in-app close, reload and browser Back; the browser provides its native warning for tab close and toolbar reload. Clearing releases app-owned references and resources where possible. Browser memory reclamation remains browser-controlled. This is not secure physical memory erasure.
 - Browser downloads, browser-managed HTTP cache and operating-system files remain under browser/OS control. The website cannot clear download history or guarantee deletion of downloaded files.
 
 This app does not promise offline reopening. It must download its static app files from the website.
@@ -34,8 +34,8 @@ No API keys, backend, account, database or environment variables are required.
 
 ```powershell
 Set-Location "D:\SignStudio-GitHub-Integration"
-git switch feature/deployment-readiness
-git pull --ff-only origin feature/deployment-readiness
+git switch work
+git pull --ff-only origin work
 npm ci
 npm run dev
 ```
@@ -62,8 +62,9 @@ npm audit
 - `src/signature/signature-pad.js`: temporary handwritten signature capture and transparent PNG export
 - `src/platform/worker-client.js`: temporary worker-based image processing
 - `src/platform/file-io.js`: image decode and PNG export
-- `src/pdf/editor.js`: PDF editor page (rendering, tools, export)
-- `src/pdf/errors.js`: plain-language PDF error messages and the 40 MB limit
+- `src/pdf/editor.js`: PDF editor page (rendering, tools, photo handoff, unsaved-work warning and export)
+- `src/photo/`: local Image to PNG segmentation, brush editing and export
+- `src/pdf/errors.js`: plain-language PDF errors and the 99 MB limit
 - `src/pdf/forms.js`: AcroForm field discovery and value application
 - `src/pdf/pdf-export.js`: PDF output generation
 - `styles/`: `app.css` (Home and image cleaner), `pdf-editor.css` (editor), shared `tokens.css`

@@ -14,7 +14,7 @@ const state = {
   objects: [], assets: new Map(), selectedId: null, tool: 'select',
   history: createEditorHistory([]), nudgeStep: 1, fields: [], fieldValues: {},
   drag: null, dpr: 1, renderTask: null, renderToken: 0, busy: false,
-  page: null, visual: { width: 0, height: 0 }
+  page: null, visual: { width: 0, height: 0 }, dirty: false, allowUnload: false, navigationArmed: false
 };
 const pdfCanvas = $('#pdf-canvas'), objectCanvas = $('#object-canvas');
 const pdfContext = pdfCanvas.getContext('2d', { alpha: false });
@@ -39,13 +39,16 @@ function syncHistoryButtons() {
 }
 function commitHistory() {
   state.history.push(state.objects);
+  if (state.pdfJsDocument) state.dirty = true;
   syncHistoryButtons();
+  renderAddedObjects();
 }
 function restoreHistory(snapshot) {
   if (!snapshot) return;
   state.objects = snapshot;
+  if (state.pdfJsDocument) state.dirty = true;
   state.selectedId = state.objects.some(item => item.id === state.selectedId) ? state.selectedId : null;
-  drawObjects(); renderInspector(); syncHistoryButtons();
+  drawObjects(); renderInspector(); syncHistoryButtons(); renderAddedObjects();
 }
 function updateTool(tool) {
   state.tool = tool;
@@ -60,9 +63,18 @@ function objectBounds(item) {
   const topLeft = toScreen(item.x, item.y + item.height);
   return { x: topLeft.x, y: topLeft.y, width: item.width * state.scale, height: item.height * state.scale };
 }
+
+function canvasFontFamily(family = 'Helvetica') {
+  return ({
+    'Helvetica': 'Arial, Helvetica, sans-serif',
+    'Times Roman': '"Times New Roman", Times, serif',
+    'Courier': '"Courier New", Courier, monospace'
+  })[family] ?? 'Arial, Helvetica, sans-serif';
+}
+
 function drawText(ctx, item, left, top, scale) {
   ctx.fillStyle = item.color;
-  ctx.font = `${Math.max(1, item.fontSize * scale)}px Arial, Helvetica, sans-serif`;
+  ctx.font = `${Math.max(1, item.fontSize * scale)}px ${canvasFontFamily(item.fontFamily)}`;
   ctx.textBaseline = 'alphabetic';
   const first = firstBaselineOffset(item) * scale, lineHeight = item.fontSize * TEXT_LINE_HEIGHT * scale;
   textLines(item.text).forEach((line, index) => ctx.fillText(line, left, top + first + index * lineHeight));
@@ -174,17 +186,62 @@ function renderFormFields() {
     } else {
       input = document.createElement('input'); input.type = 'text'; input.value = field.value ?? '';
     }
-    input.addEventListener('change', () => { state.fieldValues[field.name] = input.type === 'checkbox' ? input.checked : input.value; });
+    input.addEventListener('change', () => { state.fieldValues[field.name] = input.type === 'checkbox' ? input.checked : input.value; state.dirty = true; });
     label.append(input); container.append(label);
   }
 }
+function renderAddedObjects() {
+  const list = $('#added-object-list');
+  if (!list) return;
+  const count = state.objects.length;
+  $('#added-object-count').textContent = String(count);
+  list.replaceChildren();
+  if (!count) {
+    const empty = document.createElement('p');
+    empty.className = 'muted-copy';
+    empty.textContent = 'Objects you add will appear here, newest first.';
+    list.append(empty);
+    return;
+  }
+  for (const item of [...state.objects].reverse()) {
+    const row = document.createElement('div');
+    row.setAttribute('role', 'listitem');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'added-object-row';
+    button.setAttribute('aria-pressed', String(item.id === state.selectedId));
+    const icon = document.createElement('span');
+    icon.className = 'added-object-type';
+    icon.textContent = ({ text: 'T', tick: '✓', cross: '×', photo: '▧', signature: '✎' })[item.type] ?? '•';
+    const details = document.createElement('span');
+    details.className = 'added-object-details';
+    const title = document.createElement('strong');
+    title.textContent = item.type === 'text' ? (item.text.trim().slice(0, 28) || 'Text') : item.type[0].toUpperCase() + item.type.slice(1);
+    const meta = document.createElement('small');
+    meta.textContent = `Page ${item.pageIndex + 1} · ${Math.round(item.width)} × ${Math.round(item.height)} pt`;
+    details.append(title, meta);
+    button.append(icon, details);
+    row.append(button);
+    button.addEventListener('click', async () => {
+      state.selectedId = item.id;
+      if (item.pageIndex !== state.pageIndex) await renderPage(item.pageIndex);
+      drawObjects();
+      renderInspector();
+      setHint(`${item.type[0].toUpperCase() + item.type.slice(1)} selected from the object list.`);
+    });
+    list.append(row);
+  }
+}
 function renderInspector() {
+  renderAddedObjects();
   const item = selected(), empty = $('#empty-selection'), properties = $('#object-properties');
   empty.classList.toggle('is-hidden', Boolean(item)); properties.classList.toggle('is-hidden', !item);
   $('#selection-type').textContent = item ? item.type[0].toUpperCase() + item.type.slice(1) : 'None';
   if (!item) return;
   $('#prop-text').closest('.field-label').classList.toggle('is-hidden', item.type !== 'text');
   $('#prop-font-size').closest('.field-label').classList.toggle('is-hidden', item.type !== 'text');
+  $('#prop-font-family').closest('.field-label').classList.toggle('is-hidden', item.type !== 'text');
+  $('#prop-font-family').value = item.fontFamily ?? 'Helvetica';
   $('#prop-color').value = item.color;
   $('#prop-font-size').value = item.fontSize;
   $('#prop-text').value = item.text;
@@ -208,7 +265,7 @@ function addObject(type, point, options = {}) {
   const id = crypto.randomUUID();
   const item = createEditorObject({
     id, type, pageIndex: state.pageIndex, x: point.x, y: point.y - height,
-    width, height, text: options.text ?? '', fontSize: options.fontSize ?? 12,
+    width, height, text: options.text ?? '', fontSize: options.fontSize ?? 12, fontFamily: options.fontFamily ?? 'Helvetica',
     color: options.color ?? '#172b4d', assetId: options.assetId ?? null
   });
   state.objects.push(item); state.selectedId = id; updateTool('select'); commitHistory(); drawObjects(); renderInspector();
@@ -314,6 +371,7 @@ $('#fit-page').addEventListener('click', fitPage);
 $('#prop-unit').addEventListener('change', renderInspector);
 $('#prop-text').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { text: event.target.value })));
 $('#prop-font-size').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { fontSize: Number(event.target.value) })));
+$('#prop-font-family').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { fontFamily: event.target.value })));
 $('#prop-color').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { color: event.target.value })));
 $('#prop-rotation').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { rotation: Number(event.target.value) })));
 $('#prop-lock-ratio').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { lockAspect: event.target.checked })));
@@ -360,7 +418,7 @@ $('#toggle-properties').addEventListener('click', () => {
 async function addImageFile(file, type = 'photo') {
   if (!file) return;
   if (!['image/png','image/jpeg','image/webp'].includes(file.type)) throw new TypeError('Choose a PNG, JPEG or WEBP image.');
-  if (file.size > 8 * 1024 * 1024) throw new RangeError('Image exceeds the 8 MB limit.');
+  if (file.size > 24 * 1024 * 1024) throw new RangeError('Image exceeds the 24 MB limit.');
   const bitmap = await createImageBitmap(file);
   try {
     if (bitmap.width * bitmap.height > 16_777_216) throw new RangeError('Image has too many pixels.');
@@ -372,7 +430,22 @@ async function addImageFile(file, type = 'photo') {
     toast(type === 'signature' ? 'Signature added. Select it to position and size it.' : 'Photo added. Select it to position and size it.');
   } finally { bitmap.close?.(); }
 }
-$('#add-photo').addEventListener('click', () => $('#photo-file').click());
+let photoToolsWindow = null;
+$('#add-photo').addEventListener('click', () => {
+  photoToolsWindow = window.open(`${import.meta.env.BASE_URL}photo-tools.html?target=pdf`, 'SignStudioPhotoTools', 'popup,width=1280,height=900');
+  if (!photoToolsWindow) toast('The Photo tools window was blocked. Choose a photo directly instead.');
+  if (!photoToolsWindow) $('#photo-file').click();
+});
+window.addEventListener('message', async event => {
+  if (event.origin !== location.origin || event.source !== photoToolsWindow || event.data?.type !== 'signstudio:photo-ready') return;
+  const { blob, fileName } = event.data;
+  if (!(blob instanceof Blob) || blob.type !== 'image/png') { toast('The Photo tools sent an unsupported image.'); return; }
+  try {
+    const file = new File([blob], typeof fileName === 'string' ? fileName : 'edited-photo.png', { type: 'image/png' });
+    await addImageFile(file);
+    toast('Edited PNG added to the PDF. Select it to position and size it.');
+  } catch (error) { showError(error); }
+});
 $('#photo-file').addEventListener('change', async event => {
   try { await addImageFile(event.target.files?.[0]); } catch (error) { showError(error); }
   event.target.value = '';
@@ -433,9 +506,9 @@ function cropToInk(canvas, padding = 12) {
 // as a PNG for pdf-export.js. The result is an image, so that text is not selectable.
 async function rasterizeText(text, placement) {
   const pixelsPerPoint = 4;
-  const item = { text, fontSize: placement.fontSize, height: placement.height, color: placement.color ?? '#172b4d' };
+  const item = { text, fontSize: placement.fontSize, height: placement.height, color: placement.color ?? '#172b4d', fontFamily: placement.fontFamily ?? 'Helvetica' };
   const measure = document.createElement('canvas').getContext('2d');
-  measure.font = `${item.fontSize * pixelsPerPoint}px Arial, Helvetica, sans-serif`;
+  measure.font = `${item.fontSize * pixelsPerPoint}px ${canvasFontFamily(item.fontFamily)}`;
   const lines = textLines(text);
   const widest = Math.max(...lines.map(line => measure.measureText(line).width)) / pixelsPerPoint;
   const width = Math.max(1, widest + 1);
@@ -486,10 +559,12 @@ async function showOpenedPdf(file, bytes, pdfjs, PDFDocument, pdfJsDocument, pdf
   state.pdfDocument = pdfDocument; state.bytes = bytes; state.fields = listAcroFormFields(pdfDocument);
   state.fieldValues = Object.fromEntries(state.fields.filter(field => field.supported).map(field => [field.name, field.value]));
   state.objects = []; state.assets.clear(); state.selectedId = null; state.history.reset([]);
-  $('#document-name').textContent = file.name; $('#workspace-title').textContent = `Editing ${file.name}`; setStatus(`${pdfJsDocument.numPages} pages · Local session`);
+  state.dirty = true; state.allowUnload = false;
+  if (!state.navigationArmed) { history.pushState({ signStudioPdfGuard: true }, '', location.href); state.navigationArmed = true; }
+  $('#document-name').textContent = file.name; $('#workspace-title').textContent = `Editing ${file.name}`; setStatus(`${pdfJsDocument.numPages} pages · Unsaved work in this tab`);
   $('#upload-screen').classList.add('is-hidden'); $('#workspace').classList.remove('is-hidden');
   $('#close-document').disabled = false; $('#export-pdf').disabled = false;
-  buildPageList(); renderFormFields(); renderInspector(); syncHistoryButtons();
+  buildPageList(); renderFormFields(); renderInspector(); renderAddedObjects(); syncHistoryButtons();
   state.scale = Math.min(1.25, Math.max(.5, ($('#canvas-scroller').clientWidth - 40) / (await pdfJsDocument.getPage(1)).getViewport({scale:1}).width));
   await renderPage(0);
   // Free the document that was open before, now that the new one is shown.
@@ -516,6 +591,7 @@ async function exportDocument() {
     for (const item of state.objects) {
       if (!geometry.has(item.pageIndex)) geometry.set(item.pageIndex, pageGeometry(await state.pdfJsDocument.getPage(item.pageIndex + 1)));
       const placement = editorObjectToPlacement(item, geometry.get(item.pageIndex));
+      if (item.type === 'text') placement.fontFamily = item.fontFamily ?? 'Helvetica';
       if (item.assetId && state.assets.has(item.assetId)) {
         const blob = await new Promise(resolve => state.assets.get(item.assetId).toBlob(resolve, 'image/png'));
         if (!blob) throw userError('An inserted image could not be encoded.');
@@ -529,7 +605,9 @@ async function exportDocument() {
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30_000);
     toast(`PDF exported · ${(blob.size / 1024).toFixed(1)} KB`);
-  } catch (error) { toast(describeExportError(error)); }
+    state.dirty = false;
+    return true;
+  } catch (error) { toast(describeExportError(error)); return false; }
   finally { state.busy = false; $('#export-pdf').disabled = false; $('#export-pdf').textContent = 'Export PDF'; }
 }
 $('#export-pdf').addEventListener('click', exportDocument);
@@ -537,6 +615,7 @@ async function closeDocument() {
   state.renderTask?.cancel?.(); await state.pdfJsDocument?.destroy?.();
   state.pdfJsDocument = null; state.pdfDocument = null; state.bytes = null; state.fields = []; state.fieldValues = {};
   state.objects = []; state.assets.clear(); state.selectedId = null; state.viewport = null; state.history.reset([]);
+  state.dirty = false;
   for (const canvas of [pdfCanvas, objectCanvas]) { canvas.width = 0; canvas.height = 0; canvas.removeAttribute('style'); }
   $('#canvas-stage').style.width = ''; $('#canvas-stage').style.height = '';
   $('#workspace').classList.add('is-hidden'); $('#upload-screen').classList.remove('is-hidden');
@@ -545,12 +624,62 @@ async function closeDocument() {
   $('#page-list').replaceChildren(); $('#interactive-fields').replaceChildren();
   renderInspector(); syncHistoryButtons(); $('#pdf-file').value = ''; updateTool('select');
 }
-$('#close-document').addEventListener('click', () => {
-  if (state.objects.length && !confirm('Close this document and clear all unsaved edits?')) return;
-  closeDocument();
+let continueAfterUnsaved = null;
+function showUnsavedDialog(action, copy, discardLabel = 'No thanks, reload') {
+  continueAfterUnsaved = action;
+  $('#unsaved-dialog-copy').textContent = copy;
+  $('#unsaved-discard').textContent = discardLabel;
+  const dialog = $('#unsaved-dialog');
+  if (!dialog.open) dialog.showModal();
+}
+function finishUnsavedDecision(discard) {
+  const action = continueAfterUnsaved;
+  continueAfterUnsaved = null;
+  $('#unsaved-dialog').close();
+  if (discard) state.dirty = false;
+  action?.();
+}
+$('#unsaved-export').addEventListener('click', async () => {
+  if (state.busy) return;
+  const exported = await exportDocument();
+  if (exported) finishUnsavedDecision(false);
+});
+$('#unsaved-discard').addEventListener('click', () => finishUnsavedDecision(true));
+$('#unsaved-cancel').addEventListener('click', () => { continueAfterUnsaved = null; $('#unsaved-dialog').close(); });
+function requestCloseDocument() {
+  if (!state.pdfJsDocument) return;
+  if (!state.dirty) { closeDocument(); return; }
+  showUnsavedDialog(() => closeDocument(), 'Closing this document removes its PDF, form values and edits from memory. Export the current work before leaving.', 'No thanks, close document');
+}
+$('#close-document').addEventListener('click', requestCloseDocument);
+function requestReload() {
+  if (!state.pdfJsDocument || !state.dirty) { location.reload(); return; }
+  showUnsavedDialog(() => { state.allowUnload = true; location.reload(); }, 'Reloading the editor removes the loaded PDF, form values and unsaved edits from memory. Export your current PDF before reloading.', 'No thanks, reload');
+}
+$('#reload-editor').addEventListener('click', requestReload);
+$('#toggle-added-objects').addEventListener('click', () => {
+  const button = $('#toggle-added-objects'), list = $('#added-object-list');
+  const expanded = button.getAttribute('aria-expanded') !== 'true';
+  button.setAttribute('aria-expanded', String(expanded));
+  list.classList.toggle('is-hidden', !expanded);
+});
+
+// The browser owns its native close/reload prompt; custom action buttons are only
+// available for in-app navigation and the editor's Close document control.
+window.addEventListener('beforeunload', event => {
+  if (!state.dirty || !state.pdfJsDocument || state.allowUnload) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
+window.addEventListener('popstate', () => {
+  if (!state.dirty || !state.pdfJsDocument || state.allowUnload) return;
+  history.pushState({ signStudioPdfGuard: true }, '', location.href);
+  showUnsavedDialog(() => { state.allowUnload = true; history.back(); }, 'Going back removes the loaded PDF and all unsaved edits from memory. Export your current PDF before leaving.', 'No thanks, go back');
 });
 document.addEventListener('keydown', event => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+  if (state.pdfJsDocument && state.dirty && (event.key === 'F5' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'r'))) {
+    event.preventDefault(); requestReload();
+  } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
     event.preventDefault(); restoreHistory(event.shiftKey ? state.history.redo() : state.history.undo());
   } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
     event.preventDefault(); restoreHistory(state.history.redo());

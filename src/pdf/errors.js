@@ -4,7 +4,7 @@
 // Anything else (a library or browser error) is translated by cause, so users never
 // see raw technical text such as stack traces or exception names.
 
-export const PDF_MAX_BYTES = 40 * 1024 * 1024;
+export const PDF_MAX_BYTES = 99 * 1024 * 1024;
 
 export const NOT_PDF_MESSAGE = 'Choose a PDF document.';
 export const EMPTY_PDF_MESSAGE = 'This PDF is empty. Choose another copy of the document.';

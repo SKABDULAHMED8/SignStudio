@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 
 async function fixture() {
@@ -99,5 +100,97 @@ test('unexpected export failures show a safe message and keep the editor usable'
   );
   await expect(page.locator('#toast')).not.toContainText('simulated browser export failure');
   await expect(page.getByRole('button', { name: 'Export PDF' })).toBeEnabled();
+  await expect(page.locator('#workspace')).toBeVisible();
+});
+
+
+test('Added to this PDF is collapsed by default and keeps its own scrollable object list', async ({ page }) => {
+  await page.goto('/SignStudio/pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({ name: 'objects.pdf', mimeType: 'application/pdf', buffer: await fixture() });
+  const toggle = page.locator('#toggle-added-objects');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#added-object-list')).toBeHidden();
+  for (let i = 0; i < 9; i++) {
+    await page.locator('[data-tool="tick"]').click();
+    await page.locator('#object-canvas').click({ position: { x: 90 + i * 24, y: 130 + i * 18 } });
+  }
+  await expect(page.locator('#added-object-count')).toHaveText('9');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.added-object-row')).toHaveCount(9);
+  const dimensions = await page.locator('#added-object-list').evaluate(element => ({ client: element.clientHeight, scroll: element.scrollHeight }));
+  expect(dimensions.client).toBeLessThanOrEqual(210);
+  expect(dimensions.scroll).toBeGreaterThan(dimensions.client);
+  await page.locator('.added-object-row').first().click();
+  await expect(page.locator('#selection-type')).toHaveText('Tick');
+  await toggle.click();
+  await expect(page.locator('#added-object-list')).toBeHidden();
+});
+
+test('PDF editor exposes only fonts that the export engine supports', async ({ page }) => {
+  await page.goto('/SignStudio/pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({ name: 'fonts.pdf', mimeType: 'application/pdf', buffer: await fixture() });
+  await page.locator('[data-tool="text"]').click();
+  await page.locator('#object-canvas').click({ position: { x: 130, y: 160 } });
+  const family = page.locator('#prop-font-family');
+  await expect(family.locator('option')).toHaveCount(3);
+  await expect(family.locator('option').allTextContents()).resolves.toEqual(['Helvetica', 'Times Roman', 'Courier']);
+  await family.selectOption('Times Roman');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export PDF' }).click();
+  expect((await downloadPromise).suggestedFilename()).toBe('signstudio-edited.pdf');
+});
+
+test('Photo tools returns the edited transparent PNG to the open PDF workspace', async ({ page }) => {
+  await page.goto('/SignStudio/pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({ name: 'photo.pdf', mimeType: 'application/pdf', buffer: await fixture() });
+  const popupPromise = page.waitForEvent('popup');
+  await page.locator('#add-photo').click();
+  const photoPage = await popupPromise;
+  await expect(photoPage).toHaveURL(/photo-tools\.html\?target=pdf/);
+  await photoPage.locator('#photo-file').setInputFiles({
+    name: 'signstudio-icon.png', mimeType: 'image/png', buffer: await readFile(new URL('../../public/icon-192.png', import.meta.url))
+  });
+  await expect(photoPage.locator('#download-photo')).toBeEnabled();
+  await expect(photoPage.locator('#add-to-pdf')).toBeVisible();
+  await photoPage.locator('#add-to-pdf').click();
+  await expect(page.locator('.added-object-row')).toHaveCount(1);
+  await expect(page.locator('.added-object-details strong')).toHaveText('Photo');
+});
+
+test('closing a loaded PDF offers export, discard and cancel actions', async ({ page }) => {
+  await page.goto('/SignStudio/pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({ name: 'unsaved.pdf', mimeType: 'application/pdf', buffer: await fixture() });
+  await page.locator('#close-document').click();
+  await expect(page.locator('#unsaved-dialog')).toBeVisible();
+  await page.locator('#unsaved-cancel').click();
+  await expect(page.locator('#unsaved-dialog')).toBeHidden();
+  await expect(page.locator('#workspace')).toBeVisible();
+  await page.locator('#close-document').click();
+  await page.locator('#unsaved-discard').click();
+  await expect(page.locator('#workspace')).toBeHidden();
+  await expect(page.locator('#upload-screen')).toBeVisible();
+});
+
+test('export from the unsaved-work dialog downloads the current PDF before closing', async ({ page }) => {
+  await page.goto('/SignStudio/pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({ name: 'export-before-close.pdf', mimeType: 'application/pdf', buffer: await fixture() });
+  await page.locator('#close-document').click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#unsaved-export').click();
+  expect((await downloadPromise).suggestedFilename()).toBe('signstudio-edited.pdf');
+  await expect(page.locator('#unsaved-dialog')).toBeHidden();
+  await expect(page.locator('#upload-screen')).toBeVisible();
+});
+
+
+test('Reload PDF editor presents export, reload and cancel choices', async ({ page }) => {
+  await page.goto('/SignStudio/pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({ name: 'reload-guard.pdf', mimeType: 'application/pdf', buffer: await fixture() });
+  await page.locator('#reload-editor').click();
+  await expect(page.locator('#unsaved-dialog')).toBeVisible();
+  await expect(page.locator('#unsaved-discard')).toHaveText('No thanks, reload');
+  await page.locator('#unsaved-cancel').click();
+  await expect(page.locator('#unsaved-dialog')).toBeHidden();
   await expect(page.locator('#workspace')).toBeVisible();
 });

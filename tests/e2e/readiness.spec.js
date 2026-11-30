@@ -11,7 +11,7 @@ const AXE_PATH = require.resolve('axe-core/axe.min.js');
 const mainNav = page => page.getByRole('navigation', { name: /main/i });
 const navItem = (page, name) => mainNav(page).locator(':is(a, button)', { hasText: name });
 const homeHeading = page => page.getByRole('heading', { name: /work with your files/i });
-const cleanerHeading = page => page.getByRole('heading', { name: /clean an image and export a transparent png/i });
+const cleanerHeading = page => page.getByRole('heading', { name: /signature maker/i });
 const editorHeading = page => page.getByRole('heading', { name: /make every placement precise/i });
 const objectInk = page => canvasInkBox(page, '#object-canvas');
 
@@ -169,7 +169,7 @@ test.describe('navigation and routes', () => {
     await expect(editorHeading(page)).toBeVisible();
   });
 
-  test('#cleaner opens the image cleaner directly', async ({ page }) => {
+  test('#cleaner opens the Signature Maker directly', async ({ page }) => {
     await page.goto('./#cleaner');
     await expect(cleanerHeading(page)).toBeVisible();
     await expect(homeHeading(page)).toBeHidden();
@@ -184,14 +184,14 @@ test.describe('navigation and routes', () => {
     expect(new URL(page.url()).pathname).toBe('/SignStudio/');
   });
 
-  test('Back from the image cleaner returns to Home, and the logo link goes Home', async ({ page }) => {
+  test('Back from the Signature Maker returns to Home, and the logo link goes Home', async ({ page }) => {
     await page.goto('./');
-    await navItem(page, /image/i).click();
+    await navItem(page, /signature/i).click();
     await expect(cleanerHeading(page)).toBeVisible();
     await expect(page).toHaveURL(/#cleaner$/);
     await page.goBack();
     await expect(homeHeading(page)).toBeVisible();
-    await navItem(page, /image/i).click();
+    await navItem(page, /signature/i).click();
     await page.getByRole('link', { name: /signstudio/i }).first().click();
     await expect(homeHeading(page)).toBeVisible();
   });
@@ -206,7 +206,7 @@ test.describe('navigation and routes', () => {
 test.describe('accessibility (axe-core)', () => {
   const views = [
     { name: 'Home', open: page => page.goto('./') },
-    { name: 'image cleaner', open: page => page.goto('./').then(() => navItem(page, /image/i).click()) },
+    { name: 'Signature Maker', open: page => page.goto('./').then(() => navItem(page, /signature/i).click()) },
     { name: 'PDF editor (no document)', open: page => page.goto('pdf-editor.html') },
     { name: 'PDF editor (document open)', open: page => openEditor(page) }
   ];

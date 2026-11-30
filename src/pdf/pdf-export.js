@@ -14,14 +14,21 @@ export async function exportPdf(pdfBytes, { placements = [], textPlacements = []
     page.drawImage(image, { x: placement.x, y: placement.y, width: placement.width, height: placement.height, rotate: placement.rotate });
   }
   const needsText = textPlacements.length || overlayPlacements.some(item => ['text','date','character-grid'].includes(item.type));
-  const textFont = needsText ? await document.embedFont(StandardFonts.Helvetica) : null;
+  const fontCache = new Map();
+  const getFont = async family => {
+    const key = ({ 'Helvetica': 'Helvetica', 'Times Roman': 'TimesRoman', 'Courier': 'Courier' })[family ?? 'Helvetica'];
+    if (!key) throw new TypeError('Choose a supported PDF font.');
+    if (!fontCache.has(key)) fontCache.set(key, await document.embedFont(StandardFonts[key]));
+    return fontCache.get(key);
+  };
+  const textFont = needsText && overlayPlacements.some(item => item.type === 'character-grid') ? await getFont('Helvetica') : null;
   for (const placement of textPlacements) {
     assertPage(document, placement.pageIndex);
     const page = document.getPage(placement.pageIndex);
     if (placement.rasterizedPngBytes) {
       const image=await document.embedPng(placement.rasterizedPngBytes);
       page.drawImage(image,{x:placement.x,y:placement.y,width:placement.width??image.width/2,height:placement.height??image.height/2});
-    } else page.drawText(String(placement.text ?? ''), { x: placement.x, y: placement.y, size: placement.fontSize, font: textFont, color: rgb(0.07, 0.09, 0.13), maxWidth: Math.max(1, page.getWidth() - placement.x - 12), lineHeight: placement.fontSize * 1.25 });
+    } else page.drawText(String(placement.text ?? ''), { x: placement.x, y: placement.y, size: placement.fontSize, font: await getFont(placement.fontFamily), color: rgb(0.07, 0.09, 0.13), maxWidth: Math.max(1, page.getWidth() - placement.x - 12), lineHeight: placement.fontSize * 1.25 });
   }
   for (const raw of overlayPlacements) {
     assertPage(document, raw.pageIndex);
@@ -47,10 +54,11 @@ export async function exportPdf(pdfBytes, { placements = [], textPlacements = []
         const { x, y } = item.topLeft;
         page.drawImage(image, { x: x + raster.height * Math.sin(angle), y: y - raster.height * Math.cos(angle), width: raster.width, height: raster.height, rotate });
       } else {
-        textLines(text).forEach((line, index) => {
+        const itemFont = await getFont(item.fontFamily);
+        for (const [index, line] of textLines(text).entries()) {
           const offset = index * item.lineHeight;
-          page.drawText(line, { x: item.textOrigin.x + offset * Math.sin(angle), y: item.textOrigin.y - offset * Math.cos(angle), size: item.fontSize, font: textFont, color, rotate });
-        });
+          page.drawText(line, { x: item.textOrigin.x + offset * Math.sin(angle), y: item.textOrigin.y - offset * Math.cos(angle), size: item.fontSize, font: itemFont, color, rotate });
+        }
       }
     } else if (item.type === 'photo') {
       const bytes = item.bytes instanceof Uint8Array ? item.bytes : new Uint8Array(item.bytes ?? []);

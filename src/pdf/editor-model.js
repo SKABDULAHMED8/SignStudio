@@ -1,4 +1,5 @@
 const TYPES = new Set(['text', 'tick', 'cross', 'photo', 'signature']);
+export const PDF_EDITOR_FONTS = Object.freeze(['Helvetica', 'Times Roman', 'Courier']);
 const ANCHORS = {
   'top-left': [0, 0], 'top-center': [0.5, 0], 'top-right': [1, 0],
   'center-left': [0, 0.5], 'center': [0.5, 0.5], 'center-right': [1, 0.5],
@@ -18,8 +19,10 @@ export function createEditorObject(input) {
   if (!TYPES.has(input.type)) throw new TypeError('Unsupported editor object type.');
   if (typeof input.id !== 'string' || !input.id.trim()) throw new TypeError('An object id is required.');
   if (!Number.isInteger(input.pageIndex) || input.pageIndex < 0) throw new RangeError('Page index must be a non-negative integer.');
+  const fontFamily = input.fontFamily ?? 'Helvetica';
+  if (!PDF_EDITOR_FONTS.includes(fontFamily)) throw new TypeError('Choose a supported PDF font.');
   const item = {
-    id: input.id, type: input.type, pageIndex: input.pageIndex,
+    id: input.id, type: input.type, pageIndex: input.pageIndex, fontFamily,
     x: finite(input.x, 'x'), y: finite(input.y, 'y'),
     width: positive(input.width, 'width'), height: positive(input.height, 'height'),
     rotation: finite(input.rotation ?? 0, 'rotation'),
