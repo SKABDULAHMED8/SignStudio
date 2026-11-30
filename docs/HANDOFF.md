@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Status** | FREE (joint sequential mode; Claude finished its run) |
-| **Lock holder** | none |
+| **Status** | LOCKED (owner-directed work branch task) |
+| **Lock holder** | ChatGPT |
 | Repository | `SKABDULAHMED8/SignStudio` |
 | Branch | `feature/deployment-readiness` |
 | Verified code HEAD | `1c0d76cc674fa28fd17aa557279af9c5de036ab9` (pushed; later commits change only this file) |
@@ -125,3 +125,5 @@ npm run scan:secrets:history
 
 ## 8. Uncommitted changes
 None at `1c0d76c` (`git status` clean). The only later change is this file.
+
+- **2026-12-01 · ChatGPT** — Owner-directed task started on the new `work` branch, created from `feature/deployment-readiness` at `990b5f7`. Took the single-writer lock. Scope: PDF editor object-list dropdown/scroll behavior; Photo tools with corrected signature extraction and a third transparent PNG editor; PDF fonts; favicon/logo checks; 60–99 MB PDF size policy; unsaved-work navigation guard with export/reload/cancel actions. No persistence, uploads, deployment, merge, or changes to `main`. Tests must be added before behavior changes. Lock: ChatGPT.
