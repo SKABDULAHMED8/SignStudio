@@ -5,9 +5,9 @@
 | **Status** | FREE |
 | **Lock holder** | none |
 | Repository | `SKABDULAHMED8/SignStudio` |
-| Branch | `feature/deployment-readiness` |
-| Verified code HEAD | `1c0d76cc674fa28fd17aa557279af9c5de036ab9` (pushed; later commits change only this file) |
-| Current phase | Phases 2–6 complete; all required checks pass locally. Awaiting owner review and `Approve-Release` |
+| Branch | `work` |
+| Verified code HEAD | `dd0fd2d141229ae021281a93fe2e20aaaeb0f176` (application code; final handoff-only commit: `eeb4f461a3218250cc89d3781621366e00974bc1`) |
+| Current phase | Owner-requested work-branch implementation complete; unit tests, build and Playwright E2E all pass. Awaiting owner review and `Approve-Release` |
 | `main` | untouched (`22064ea5365b199077a1c8e74c20a3dbb585937b`) |
 | Deployment | none (`deploy.yml` is manual `workflow_dispatch` + `Approve-Release` only) |
 
@@ -129,3 +129,5 @@ None at `1c0d76c` (`git status` clean). The only later change is this file.
 - **2026-12-01 · ChatGPT** — Owner-directed task started on the new `work` branch, created from `feature/deployment-readiness` at `990b5f7`. Took the single-writer lock. Scope: PDF editor object-list dropdown/scroll behavior; Photo tools with corrected signature extraction and a third transparent PNG editor; PDF fonts; favicon/logo checks; 60–99 MB PDF size policy; unsaved-work navigation guard with export/reload/cancel actions. No persistence, uploads, deployment, merge, or changes to `main`. Tests must be added before behavior changes. Lock: ChatGPT.
 
 - **2026-12-01 · ChatGPT — Completed on `work`** — Added the collapsible “Added to this PDF” inspector list with independent scroll and newest-first selection; added Photo tools links and same-origin transparent-PNG handoff; renamed Image Background Cleaner to Signature Maker and enabled auto ink detection that preserves black/coloured ink; added Image to PNG with edge-connected flat-background removal, tolerance/feather, erase/restore/draw brushes, undo/redo and transparent PNG export; restricted PDF text fonts to embedded Base-14 Helvetica, Times Roman and Courier; raised the PDF file cap from 40 MiB to 99 MiB; added in-app export/reload/close/back warning controls plus the native browser `beforeunload` warning; updated icon references, canonical metadata, sitemap and public tool descriptions. Updated CI to run on `work` and pinned to Ubuntu 24.04 for the repository's Playwright version. **Verification:** GitHub Actions run `46500688354` passed in full: dependency install, unit suite, production build, Chromium install and Playwright E2E. Local static checks also passed (50 JavaScript syntax files; available node unit subset 81/81). No merge, PR or deployment was performed; `main` remains untouched. **Known boundaries:** Image to PNG uses local edge-connected flat-colour segmentation, not semantic AI object recognition; complex scenes need manual correction. Browser tab close and toolbar reload use the browser's native generic confirmation; custom Export / No thanks / Cancel choices are available for in-app reload, close and Back. The PDF editor exposes Base-14 fonts only; no remote font downloads were introduced. Lock released.
+
+- **2026-12-02 · ChatGPT — Final package verification** — Confirmed branch `work` at handoff commit `eeb4f461a3218250cc89d3781621366e00974bc1`; application code commit `dd0fd2d141229ae021281a93fe2e20aaaeb0f176` passed GitHub Actions run `46500688354`: npm install, 81 unit tests, Vite production build, Playwright Chromium install and **53/53 E2E tests**. No merge, PR or deployment. `main` untouched. Lock released.
