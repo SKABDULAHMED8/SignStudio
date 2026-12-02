@@ -33,9 +33,8 @@ No API keys, backend, account, database or environment variables are required.
 ## Local development
 
 ```powershell
-Set-Location "D:\SignStudio-GitHub-Integration"
-git switch work
-git pull --ff-only origin work
+# Change to the folder where you extracted the work-branch ZIP.
+Set-Location "<extracted SignStudio-work folder>"
 npm ci
 npm run dev
 ```
@@ -67,7 +66,7 @@ npm audit
 - `src/pdf/errors.js`: plain-language PDF errors and the 99 MB limit
 - `src/pdf/forms.js`: AcroForm field discovery and value application
 - `src/pdf/pdf-export.js`: PDF output generation
-- `styles/`: `app.css` (Home and image cleaner), `pdf-editor.css` (editor), shared `tokens.css`
+- `styles/`: `app.css` (Home and Signature Maker), `photo-tools.css` (Image to PNG), `pdf-editor.css` (editor), shared `tokens.css`
 - `docs/`: `HANDOFF.md` (engineering log); `docs/archive/` holds old debug notes
 - `tests/unit/`: image, PDF and privacy boundary tests
 - `tests/e2e/`: browser acceptance tests
