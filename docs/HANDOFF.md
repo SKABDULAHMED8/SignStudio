@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Status** | FREE |
-| **Lock holder** | none |
+| **Status** | LOCKED |
+| **Lock holder** | ChatGPT |
 | Repository | `SKABDULAHMED8/SignStudio` |
 | Branch | `work` |
 | Verified code HEAD | `dd0fd2d141229ae021281a93fe2e20aaaeb0f176` (application code; final handoff-only commit: `eeb4f461a3218250cc89d3781621366e00974bc1`) |
@@ -16,6 +16,8 @@
 **About this file's own commit:** this file is committed on top of the code baseline, so it can't contain its own SHA. Check with `git log -1 -- docs/HANDOFF.md`: its parent must be the prior handoff commit, and it must change only this file.
 
 ## Log (append-only, newest last)
+- **2026-12-02 · ChatGPT — owner-assigned UI cleanup.** Took the lock from FREE for the SignStudio Home-screen unslop task on `work`. User supplied the current Home screenshot and requested use of `heydamir/unslop` as the design review guide. Scope: Home landing surface and shared brand treatment only; preserve tool behavior and local-only processing. No deployment or `main` changes.
+
 
 - **2026-11-29 · Claude** — Handoff created at code HEAD `2d92a92` (commit `953c6dc`, pushed with user approval). Unit 50/2, browser 15/12, lint 0, build ok.
 - **2026-11-29 · ChatGPT** (reported by the user, not committed by ChatGPT) — Verified remote HEAD `953c6dc` with parent `2d92a92`; reviewed source only; ran no tests; no file changes. Noted that Phase 2 was not on the remote and that lock fields were missing.
