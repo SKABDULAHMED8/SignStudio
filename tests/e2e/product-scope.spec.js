@@ -107,6 +107,30 @@ test('PDF editor creates a handwritten signature, places it and exports the sign
   expect((await downloadPromise).suggestedFilename()).toBe('signstudio-edited.pdf');
 });
 
+test('Image to PNG runs inside the PDF Editor and returns its edited PNG to the current document', async ({ page }) => {
+  await page.goto('./pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({
+    name: 'embedded-photo.pdf', mimeType: 'application/pdf', buffer: await createPdfFixture()
+  });
+  await expect(page.locator('#workspace')).toBeVisible();
+
+  await page.locator('#add-photo').click();
+  const dialog = page.locator('#photo-tools-dialog');
+  await expect(dialog).toBeVisible();
+  const photo = page.frameLocator('#photo-tools-frame');
+  await expect(photo.getByRole('heading', { name: /transparent png editor/i })).toBeVisible();
+  await photo.locator('#photo-file').setInputFiles({
+    name: 'edited-photo.png', mimeType: 'image/png', buffer: createPngFixture()
+  });
+  await expect(photo.locator('#add-to-pdf')).toBeEnabled();
+  await photo.locator('#add-to-pdf').click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#added-object-count')).toHaveText('1');
+  await expect(page.locator('.added-object-details strong')).toHaveText('Photo');
+  await expect(page.locator('#object-properties')).toBeVisible();
+});
+
 test('app does not access persistent storage or register a service worker', async ({ page }) => {
   await page.addInitScript(() => {
     const audit = { localStorage: [], sessionStorage: [], indexedDB: [], serviceWorkers: [] };

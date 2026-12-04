@@ -22,7 +22,7 @@ jobs:
       - run: npm run build
       - run: python -m pip install --disable-pip-version-check detect-secrets==1.5.0
       - run: npm run scan:secrets
-      - run: npm run scan:secrets:history
+      - run: npm run scan:secrets:history # pragma: allowlist secret
       - run: npm audit --omit=dev
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
