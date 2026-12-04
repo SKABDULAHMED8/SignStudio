@@ -197,7 +197,11 @@ test('Reload PDF editor presents export, reload and cancel choices', async ({ pa
 });
 
 test('PDF inspector colour presets update the selected object and remain in sync with custom ink', async ({ page }) => {
-  await openEditor(page);
+  await page.goto('/SignStudio/pdf-editor.html');
+  await page.getByLabel(/choose a pdf document/i).setInputFiles({
+    name: 'colour-palette.pdf', mimeType: 'application/pdf', buffer: await fixture()
+  });
+  await expect(page.locator('#workspace')).toBeVisible();
   await page.locator('[data-tool="text"]').click();
   await page.locator('#object-canvas').click({ position: { x: 120, y: 140 } });
   await expect(page.locator('#object-properties')).toBeVisible();
