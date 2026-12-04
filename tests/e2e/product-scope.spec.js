@@ -54,6 +54,7 @@ test('home presents only the approved image and PDF tools', async ({ page }) => 
   await expect(page.getByRole('heading', { name: /work with your files/i })).toBeVisible();
   await expect(page.locator('[data-open="cleaner"]')).toBeVisible();
   await expect(page.locator('[data-open="pdf"]')).toBeVisible();
+  await expect(page.locator('nav[aria-label="Main navigation"]').getByRole('link', { name: 'Image to PNG' })).toBeVisible();
   await expect(page.getByText(/my signatures|saved details|backup password|app password|document archive/i)).toHaveCount(0);
 });
 
@@ -87,6 +88,8 @@ test('PDF editor creates a handwritten signature, places it and exports the sign
   await page.locator('#add-signature').click();
   const dialog = page.getByRole('dialog', { name: /create handwritten signature/i });
   await expect(dialog).toBeVisible();
+  await page.locator('[data-signature-color="#c0392b"]').click();
+  await expect(page.locator('#signature-color')).toHaveValue('#c0392b');
   await page.getByRole('button', { name: /use signature/i }).click();
   await expect(page.locator('#toast')).toContainText(/draw your signature/i);
   const bounds = await page.locator('#signature-pad').boundingBox();

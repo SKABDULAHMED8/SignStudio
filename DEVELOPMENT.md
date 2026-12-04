@@ -14,9 +14,9 @@
 ## Local setup
 
 ```powershell
-Set-Location "D:\SignStudio-GitHub-Integration"
-git switch debug-package-integration
-git pull --ff-only origin debug-package-integration
+Set-Location "D:\SignStudio"
+git switch work
+git pull --ff-only origin work
 npm ci
 npm run dev
 ```
@@ -26,11 +26,19 @@ Open http://127.0.0.1:5173/SignStudio/.
 ## Verification
 
 ```powershell
+npm run lint
 npm test
 npm run build
 npx playwright install chromium
 npm run test:e2e
+npm run scan:secrets
+npm run scan:secrets:history
+npm audit --omit=dev
 ```
+
+## UI and engineering rules
+
+Read [docs/UX-RULESET.md](docs/UX-RULESET.md) before changing a screen or a tool. Write pure pixel operations in `src/photo/processing/`, keep DOM and canvas wiring in `src/photo/photo-tools.js`, and cover new processing rules with Node unit tests and browser interaction tests. Record intent in [docs/CHANGELOG.md](docs/CHANGELOG.md) and append implementation / verification / handoff details to [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Privacy rules
 

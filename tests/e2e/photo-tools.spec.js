@@ -43,7 +43,7 @@ test('Image to PNG exposes working adjustment controls, transforms and crop sele
   const canvas = page.locator('#photo-canvas');
   await expect(canvas).toBeVisible();
 
-  await page.locator('#brush-opacity').fill('45');
+  await page.locator('#brush-opacity').evaluate(input => { input.value = '45'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   await expect(page.locator('#brush-opacity-value')).toHaveText('45%');
   await page.locator('[data-palette-color="#c0392b"]').click();
   await expect(page.locator('[data-palette-color="#c0392b"]')).toHaveAttribute('aria-pressed', 'true');
@@ -51,6 +51,7 @@ test('Image to PNG exposes working adjustment controls, transforms and crop sele
   await expect(page.locator('#photo-stage')).toHaveClass(/preview-dark/);
 
   await page.locator('#rotate-right').click();
+  const rotatedSize = await canvas.evaluate(element => [element.width, element.height]);
   await expect(page.locator('#undo-photo')).toBeEnabled();
   await page.locator('#flip-horizontal').click();
   await page.locator('#crop-mode').click();
@@ -61,8 +62,13 @@ test('Image to PNG exposes working adjustment controls, transforms and crop sele
   await page.mouse.up();
   await expect(page.locator('#apply-crop')).toBeEnabled();
   await page.locator('#apply-crop').click();
+  const croppedSize = await canvas.evaluate(element => [element.width, element.height]);
+  expect(croppedSize[0]).toBeLessThan(rotatedSize[0]);
+  expect(croppedSize[1]).toBeLessThan(rotatedSize[1]);
   await expect(page.locator('#undo-photo')).toBeEnabled();
   await page.locator('#undo-photo').click();
+  await expect.poll(() => canvas.evaluate(element => [element.width, element.height])).toEqual(rotatedSize);
   await expect(page.locator('#redo-photo')).toBeEnabled();
   await page.locator('#redo-photo').click();
+  await expect.poll(() => canvas.evaluate(element => [element.width, element.height])).toEqual(croppedSize);
 });

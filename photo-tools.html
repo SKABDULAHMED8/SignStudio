@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#172b4d">
-  <meta name="description" content="Remove flat image backgrounds, refine transparent PNGs with manual brushes and export locally in your browser.">
+  <meta name="description" content="Remove plain image backgrounds, refine transparent PNGs with crop, rotate, flip and brush tools, then export locally in your browser.">
   <link rel="canonical" href="https://skabdulahmed8.github.io/SignStudio/photo-tools.html">
   <link rel="icon" href="/SignStudio/favicon.ico" sizes="any">
   <link rel="icon" href="/SignStudio/favicon.svg" type="image/svg+xml">
@@ -15,58 +15,131 @@
 </head>
 <body>
   <header class="photo-topbar">
-    <a class="photo-brand" href="/SignStudio/" aria-label="SignStudio home"><img src="/SignStudio/favicon.svg" width="32" height="32" alt="">SignStudio<span>.</span></a>
-    <div class="photo-title"><strong>Image to PNG</strong><span>Local background removal and manual refinement</span></div>
-    <nav class="photo-nav" aria-label="Photo tools"><a href="/SignStudio/index.html#cleaner" target="_blank" rel="noopener">Signature Maker</a><a href="/SignStudio/pdf-editor.html" target="_blank" rel="noopener">PDF Editor</a></nav>
+    <a class="photo-brand" href="/SignStudio/" aria-label="SignStudio home">
+      <img src="/SignStudio/favicon.svg" width="32" height="32" alt="">
+      <span class="brand-name">SignStudio</span>
+    </a>
+    <div class="photo-title"><strong>Image to PNG</strong><span>Background removal and image correction</span></div>
+    <nav class="photo-nav" aria-label="Photo tools navigation">
+      <a href="/SignStudio/">Home</a>
+      <a href="/SignStudio/index.html#cleaner">Signature Maker</a>
+      <a href="/SignStudio/pdf-editor.html">PDF Editor</a>
+    </nav>
   </header>
+
   <main class="photo-app">
     <section class="photo-toolbar" aria-label="Image editing tools">
       <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
       <button class="action-button primary" id="choose-photo" type="button">Choose image</button>
-      <button class="action-button" id="auto-remove" type="button" disabled>Auto remove background</button>
+      <button class="action-button" id="auto-remove" type="button" disabled>Remove background</button>
       <button class="action-button" id="restore-original" type="button" disabled>Reset image</button>
       <span class="toolbar-divider" aria-hidden="true"></span>
-      <button class="action-button icon-action" id="undo-photo" type="button" disabled aria-label="Undo" title="Undo">Undo</button>
-      <button class="action-button icon-action" id="redo-photo" type="button" disabled aria-label="Redo" title="Redo">Redo</button>
+      <button class="action-button" id="undo-photo" type="button" disabled>Undo</button>
+      <button class="action-button" id="redo-photo" type="button" disabled>Redo</button>
       <label class="toolbar-label" for="brush-mode">Brush
-        <select id="brush-mode" disabled><option value="erase">Erase</option><option value="restore">Restore original</option><option value="draw">Draw</option></select>
+        <select id="brush-mode" disabled>
+          <option value="erase">Erase</option>
+          <option value="restore">Restore original</option>
+          <option value="draw">Draw</option>
+        </select>
       </label>
       <label class="toolbar-label brush-control" for="brush-size">Size <output id="brush-size-value">28 px</output>
         <input id="brush-size" type="range" min="2" max="160" value="28" disabled>
       </label>
-      <label class="toolbar-label color-control" for="draw-color">Ink <input id="draw-color" type="color" value="#172b4d" disabled></label>
+      <label class="toolbar-label brush-control" for="brush-opacity">Opacity <output id="brush-opacity-value">100%</output>
+        <input id="brush-opacity" type="range" min="5" max="100" value="100" disabled>
+      </label>
+      <label class="toolbar-label color-control" for="draw-color">Custom colour
+        <input id="draw-color" type="color" value="#172b4d" disabled>
+      </label>
+    </section>
+
+    <section class="photo-transform-toolbar" aria-label="Transform image">
+      <span class="toolbar-heading">Transform</span>
+      <button class="action-button" id="rotate-left" type="button" disabled>Rotate left</button>
+      <button class="action-button" id="rotate-right" type="button" disabled>Rotate right</button>
+      <button class="action-button" id="flip-horizontal" type="button" disabled>Flip horizontal</button>
+      <button class="action-button" id="flip-vertical" type="button" disabled>Flip vertical</button>
+      <button class="action-button" id="crop-mode" type="button" aria-pressed="false" disabled>Crop selection</button>
+      <button class="action-button" id="apply-crop" type="button" disabled>Apply crop</button>
+      <button class="action-button is-hidden" id="cancel-crop" type="button" disabled>Cancel crop</button>
     </section>
 
     <section class="photo-workspace">
       <div class="photo-stage-wrap">
-        <div class="stage-heading"><div><h1>Transparent PNG editor</h1><p>Remove a plain background automatically, then correct the edges with the brush.</p></div><span id="photo-status" role="status" aria-live="polite">Choose an image to begin</span></div>
-        <div class="photo-stage checkerboard" id="photo-stage">
-          <div class="empty-stage" id="empty-stage"><div class="empty-icon" aria-hidden="true">▧</div><strong>Your image will appear here</strong><span>JPG, PNG or WEBP · Up to 24 MB · 8 megapixels</span><button class="action-button primary" id="empty-choose" type="button">Choose image</button></div>
-          <canvas id="photo-canvas" class="is-hidden" aria-label="Image with editable transparent background"></canvas>
+        <div class="stage-heading">
+          <div>
+            <h1>Transparent PNG editor</h1>
+            <p>Remove a plain background, then refine the image with precise brush and transform controls.</p>
+          </div>
+          <div class="stage-options">
+            <label for="preview-background">Preview
+              <select id="preview-background" disabled>
+                <option value="checker">Transparency</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            <span id="photo-status" role="status" aria-live="polite">Choose an image to begin</span>
+          </div>
         </div>
-        <div class="stage-footer"><span id="photo-dimensions">No image loaded</span><span>Checkerboard = transparent pixels</span></div>
+        <div class="photo-stage checkerboard" id="photo-stage">
+          <div class="empty-stage" id="empty-stage">
+            <strong>Your image will appear here</strong>
+            <span>JPG, PNG or WEBP · Up to 24 MB · 8 megapixels</span>
+            <button class="action-button primary" id="empty-choose" type="button">Choose image</button>
+          </div>
+          <canvas id="photo-canvas" class="is-hidden" aria-label="Image with editable transparent background"></canvas>
+          <div id="crop-selection" class="crop-selection" hidden aria-hidden="true"></div>
+        </div>
+        <div class="stage-footer">
+          <span id="photo-dimensions">No image loaded</span>
+          <span>Checkerboard represents transparent pixels</span>
+        </div>
       </div>
 
       <aside class="photo-controls" aria-label="Background and export settings">
         <section class="control-section">
-          <h2>Automatic removal</h2>
-          <p>Finds a flat colour along the image edge and removes connected pixels. It does not identify objects like a semantic AI cutout tool.</p>
+          <h2>Background removal</h2>
+          <p>Removes a flat colour connected to the image edge. It does not identify people, faces, clothing or objects.</p>
           <label class="setting-label" for="background-tolerance">Background tolerance <output id="tolerance-value">34</output></label>
           <input id="background-tolerance" class="range-input" type="range" min="0" max="160" value="34" disabled>
-          <label class="setting-label" for="background-feather">Edge feather <output id="feather-value">18</output></label>
+          <label class="setting-label" for="background-feather">Edge softness <output id="feather-value">18</output></label>
           <input id="background-feather" class="range-input" type="range" min="0" max="80" value="18" disabled>
-          <button class="action-button full-width" id="run-auto-remove" type="button" disabled>Run background removal</button>
+          <button class="action-button full-width" id="run-auto-remove" type="button" disabled>Apply background settings</button>
+          <span class="setting-note">For complex scenes, use the manual tools. Hair and fabric edges may need careful correction.</span>
         </section>
+
         <section class="control-section">
-          <h2>Manual correction</h2>
-          <p><strong>Erase</strong> removes pixels. <strong>Restore original</strong> paints the source image back. <strong>Draw</strong> adds colour to the PNG.</p>
+          <h2>Brush settings</h2>
           <label class="setting-label" for="brush-mode-side">Brush mode</label>
-          <select id="brush-mode-side" class="full-input" disabled><option value="erase">Erase</option><option value="restore">Restore original</option><option value="draw">Draw</option></select>
-          <div class="brush-help">Tip: use a smaller brush near the object edge. Undo and redo are available for each completed stroke.</div>
+          <select id="brush-mode-side" class="full-input" disabled>
+            <option value="erase">Erase</option>
+            <option value="restore">Restore original</option>
+            <option value="draw">Draw</option>
+          </select>
+          <label class="setting-label" for="brush-size-side">Brush size <output id="brush-size-side-value">28 px</output></label>
+          <input id="brush-size-side" class="range-input" type="range" min="2" max="160" value="28" disabled>
+          <label class="setting-label" for="brush-opacity-side">Brush opacity <output id="brush-opacity-side-value">100%</output></label>
+          <input id="brush-opacity-side" class="range-input" type="range" min="5" max="100" value="100" disabled>
+          <div class="brush-help">Use Erase to remove pixels. Restore original paints the source back. Draw adds colour. Each stroke can be undone.</div>
         </section>
+
+        <section class="control-section color-palette-section">
+          <h2>Ink palette</h2>
+          <div class="color-palette" role="group" aria-label="Brush colours">
+            <button class="color-swatch" type="button" data-palette-color="#172b4d" aria-label="Navy ink" aria-pressed="true" style="--swatch:#172b4d"></button>
+            <button class="color-swatch" type="button" data-palette-color="#c0392b" aria-label="Red ink" aria-pressed="false" style="--swatch:#c0392b"></button>
+            <button class="color-swatch" type="button" data-palette-color="#247a57" aria-label="Green ink" aria-pressed="false" style="--swatch:#247a57"></button>
+            <button class="color-swatch" type="button" data-palette-color="#111827" aria-label="Black ink" aria-pressed="false" style="--swatch:#111827"></button>
+            <button class="color-swatch" type="button" data-palette-color="#ffffff" aria-label="White ink" aria-pressed="false" style="--swatch:#ffffff"></button>
+          </div>
+          <p class="setting-note">Choose a preset colour or select a custom colour above. The palette applies to Draw mode.</p>
+        </section>
+
         <section class="control-section export-section">
-          <h2>Save your work</h2>
-          <p>Export keeps the transparent pixels in a PNG. The image stays in this browser until you download or send it to the PDF editor.</p>
+          <h2>Export</h2>
+          <p>Export keeps transparent pixels in a PNG. Your image remains in this browser tab until you download or send it to the PDF Editor.</p>
           <button class="action-button primary full-width" id="download-photo" type="button" disabled>Download transparent PNG</button>
           <button class="action-button full-width is-hidden" id="add-to-pdf" type="button">Add image to PDF</button>
           <span class="export-note" id="export-note">No image ready to export.</span>

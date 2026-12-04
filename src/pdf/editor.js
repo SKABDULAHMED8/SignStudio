@@ -243,6 +243,7 @@ function renderInspector() {
   $('#prop-font-family').closest('.field-label').classList.toggle('is-hidden', item.type !== 'text');
   $('#prop-font-family').value = item.fontFamily ?? 'Helvetica';
   $('#prop-color').value = item.color;
+  syncPdfColorPalette(item.color);
   $('#prop-font-size').value = item.fontSize;
   $('#prop-text').value = item.text;
   const unit = $('#prop-unit').value;
@@ -372,7 +373,24 @@ $('#prop-unit').addEventListener('change', renderInspector);
 $('#prop-text').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { text: event.target.value })));
 $('#prop-font-size').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { fontSize: Number(event.target.value) })));
 $('#prop-font-family').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { fontFamily: event.target.value })));
-$('#prop-color').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { color: event.target.value })));
+function syncPdfColorPalette(color) {
+  document.querySelectorAll('[data-pdf-color]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.pdfColor.toLowerCase() === color.toLowerCase()));
+  });
+}
+$('#prop-color').addEventListener('input', event => syncPdfColorPalette(event.target.value));
+$('#prop-color').addEventListener('change', event => {
+  syncPdfColorPalette(event.target.value);
+  mutateSelected(item => updateEditorObject(item, { color: event.target.value }));
+});
+document.querySelectorAll('[data-pdf-color]').forEach(button => {
+  button.addEventListener('click', () => {
+    const color = button.dataset.pdfColor;
+    $('#prop-color').value = color;
+    syncPdfColorPalette(color);
+    mutateSelected(item => updateEditorObject(item, { color }));
+  });
+});
 $('#prop-rotation').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { rotation: Number(event.target.value) })));
 $('#prop-lock-ratio').addEventListener('change', event => mutateSelected(item => updateEditorObject(item, { lockAspect: event.target.checked })));
 $('#prop-width').addEventListener('change', event => {
@@ -430,29 +448,60 @@ async function addImageFile(file, type = 'photo') {
     toast(type === 'signature' ? 'Signature added. Select it to position and size it.' : 'Photo added. Select it to position and size it.');
   } finally { bitmap.close?.(); }
 }
-let photoToolsWindow = null;
-$('#add-photo').addEventListener('click', () => {
-  photoToolsWindow = window.open(`${import.meta.env.BASE_URL}photo-tools.html?target=pdf`, 'SignStudioPhotoTools', 'popup,width=1280,height=900');
-  if (!photoToolsWindow) toast('The Photo tools window was blocked. Choose a photo directly instead.');
-  if (!photoToolsWindow) $('#photo-file').click();
-});
+const photoToolsDialog = $('#photo-tools-dialog');
+const photoToolsFrame = $('#photo-tools-frame');
+function openPhotoTools() {
+  if (!photoToolsFrame.getAttribute('src')) {
+    photoToolsFrame.src = `${import.meta.env.BASE_URL}photo-tools.html?target=pdf&embedded=1`;
+  }
+  if (!photoToolsDialog.open) photoToolsDialog.showModal();
+}
+function closePhotoTools() {
+  photoToolsFrame.removeAttribute('src');
+}
+$('#add-photo').addEventListener('click', openPhotoTools);
+$('#open-photo-tools').addEventListener('click', openPhotoTools);
+$('#close-photo-tools').addEventListener('click', () => photoToolsDialog.close());
+photoToolsDialog.addEventListener('close', closePhotoTools);
 window.addEventListener('message', async event => {
-  if (event.origin !== location.origin || event.source !== photoToolsWindow || event.data?.type !== 'signstudio:photo-ready') return;
+  if (event.origin !== location.origin ||
+      event.source !== photoToolsFrame.contentWindow ||
+      event.data?.type !== 'signstudio:photo-ready') return;
   const { blob, fileName } = event.data;
-  if (!(blob instanceof Blob) || blob.type !== 'image/png') { toast('The Photo tools sent an unsupported image.'); return; }
+  if (!(blob instanceof Blob) || blob.type !== 'image/png') {
+    toast('The Photo tools sent an unsupported image.');
+    return;
+  }
   try {
     const file = new File([blob], typeof fileName === 'string' ? fileName : 'edited-photo.png', { type: 'image/png' });
     await addImageFile(file);
+    photoToolsDialog.close();
     toast('Edited PNG added to the PDF. Select it to position and size it.');
-  } catch (error) { showError(error); }
+  } catch (error) {
+    showError(error);
+  }
 });
 $('#photo-file').addEventListener('change', async event => {
   try { await addImageFile(event.target.files?.[0]); } catch (error) { showError(error); }
   event.target.value = '';
 });
 const signatureCanvas = $('#signature-pad'), signatureContext = signatureCanvas.getContext('2d');
-signatureContext.lineWidth = 4; signatureContext.lineCap = 'round'; signatureContext.lineJoin = 'round'; signatureContext.strokeStyle = '#172b4d';
+signatureContext.lineWidth = 4; signatureContext.lineCap = 'round'; signatureContext.lineJoin = 'round'; signatureContext.strokeStyle = $('#signature-color').value;
 let signatureDrawing = false, signatureInk = false;
+function syncSignaturePalette(color) {
+  document.querySelectorAll('[data-signature-color]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.signatureColor.toLowerCase() === color.toLowerCase()));
+  });
+  signatureContext.strokeStyle = color;
+}
+$('#signature-color').addEventListener('input', event => syncSignaturePalette(event.target.value));
+document.querySelectorAll('[data-signature-color]').forEach(button => {
+  button.addEventListener('click', () => {
+    const color = button.dataset.signatureColor;
+    $('#signature-color').value = color;
+    syncSignaturePalette(color);
+  });
+});
 function signaturePoint(event) {
   const rect = signatureCanvas.getBoundingClientRect();
   return { x: (event.clientX - rect.left) * signatureCanvas.width / rect.width, y: (event.clientY - rect.top) * signatureCanvas.height / rect.height };

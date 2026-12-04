@@ -7,7 +7,6 @@ import { PNG } from './png-reader.js';
 const ROOT = new URL('../../', import.meta.url);
 const text = path => readFile(new URL(path, ROOT), 'utf8');
 const BASE = 'https://skabdulahmed8.github.io/SignStudio/';
-const AUTHOR = '[AUTHOR NAME - to be confirmed by user]';
 
 function jsonLd(html) {
   return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
@@ -20,11 +19,12 @@ test('phase 4: the app describes its PDF tool as the PDF Editor everywhere', asy
   }
 });
 
-test('phase 4: structured data names the author and publisher placeholder', async () => {
+test('phase 4: structured data contains no unconfirmed author or publisher placeholders', async () => {
   const app = jsonLd(await text('index.html')).find(item => item['@type'] === 'SoftwareApplication');
   assert.ok(app, 'SoftwareApplication exists');
-  assert.equal(app.author?.name, AUTHOR);
-  assert.equal(app.publisher?.name, AUTHOR);
+  assert.equal(app.author, undefined);
+  assert.equal(app.publisher, undefined);
+  assert.doesNotMatch(await text('index.html'), /\[AUTHOR NAME|to be confirmed by user/i);
   assert.ok(app.featureList.some(feature => /PDF Editor|edit PDF/i.test(feature)));
 });
 

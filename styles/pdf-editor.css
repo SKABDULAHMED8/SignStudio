@@ -39,3 +39,106 @@
 .unsaved-actions{flex-wrap:wrap;justify-content:flex-end}
 .unsaved-actions .primary-button{margin-right:auto}
 @media(max-width:620px){.added-object-list{max-height:170px}.unsaved-actions{display:grid;grid-template-columns:1fr}.unsaved-actions .primary-button{margin-right:0}}
+
+
+/* The image editor runs in the PDF workspace so the document context stays visible. */
+.photo-tools-dialog {
+  display: none;
+  width: min(1440px, calc(100vw - 32px));
+  height: min(920px, calc(100dvh - 32px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f5f7fa;
+  box-shadow: 0 24px 90px #10182855;
+}
+.photo-tools-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.photo-tools-dialog::backdrop { background: #101828a8; }
+.photo-tools-dialog-heading {
+  display: flex;
+  flex: 0 0 48px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px 6px 18px;
+  border-bottom: 1px solid var(--line);
+  background: #ffffff;
+}
+.photo-tools-dialog-heading .eyebrow { margin: 0; font-size: 9px; }
+.photo-tools-dialog-heading h2 { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
+.photo-tools-dialog iframe {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #f5f7fa;
+}
+.photo-tool-link {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #dce2ea;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #344054;
+  font-size: 11px;
+  text-align: left;
+  text-decoration: none;
+}
+button.photo-tool-link { cursor: pointer; }
+.photo-tool-link:hover { border-color: #aebed4; background: #f3f6fb; }
+@media (max-width: 620px) {
+  .photo-tools-dialog { width: calc(100vw - 12px); height: calc(100dvh - 12px); border-radius: 8px; }
+}
+
+
+/* Compact colour presets complement the custom colour inputs in both PDF tools. */
+.pdf-color-palette, .signature-color-palette {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+.pdf-color-palette button, .signature-color-palette button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #9da8b7;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+.pdf-color-palette button[aria-pressed="true"],
+.signature-color-palette button[aria-pressed="true"] {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.signature-ink-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin: 12px 0;
+}
+.signature-ink-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+.signature-ink-controls input[type="color"] {
+  width: 36px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}

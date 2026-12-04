@@ -3,8 +3,8 @@
 SignStudio is a browser-based utility with three tools. Live site (after release approval): https://skabdulahmed8.github.io/SignStudio/
 
 1. **Signature Maker**: isolate handwriting or ink from plain paper in browser memory and export a transparent PNG. Automatic ink detection preserves black and coloured ink. It is not a general-purpose photo cutout tool.
-2. **Image to PNG** (`photo-tools.html`): remove flat backgrounds connected to the image edge, then refine with manual erase, restore-original or draw brushes. Undo, redo and transparent PNG export are included. Complex backgrounds may need manual correction.
-3. **PDF Editor** (`pdf-editor.html`): open PDFs up to 99 MB, fill supported interactive fields and add text, dates, ticks, crosses, photos or handwritten signatures. Drawn signatures can be positioned and resized. SignStudio does not apply cryptographic digital certificates or verify signer identity.
+2. **Image to PNG** (`photo-tools.html`): remove flat backgrounds connected to the image edge, then refine with erase, restore-original or draw brushes. Brush size, opacity and colour presets are adjustable. Crop, rotate, flip, undo, redo, preview backgrounds and transparent PNG export are included. The same editor opens inside the PDF Editor and can return the PNG to the current document. Complex backgrounds may need manual correction.
+3. **PDF Editor** (`pdf-editor.html`): open PDFs up to 99 MB, fill supported interactive fields and add text, dates, ticks, crosses, photos or handwritten signatures. Drawn signatures can be positioned and resized. Text, marks and drawn signatures have editable ink-colour presets and custom colour controls. Image to PNG opens inside the editor workspace. SignStudio does not apply cryptographic digital certificates or verify signer identity.
 
 **Development branch:** `work`  
 **Production status:** Not approved for release. The live `main` branch remains unchanged until explicit `Approve-Release` approval.
@@ -62,12 +62,15 @@ npm audit
 - `src/platform/worker-client.js`: temporary worker-based image processing
 - `src/platform/file-io.js`: image decode and PNG export
 - `src/pdf/editor.js`: PDF editor page (rendering, tools, photo handoff, unsaved-work warning and export)
-- `src/photo/`: local Image to PNG segmentation, brush editing and export
+- `src/photo/processing/background.js`: edge-connected colour background removal (not semantic object recognition)
+- `src/photo/processing/transforms.js`: tested crop, rotation, flip and transform pipeline
+- `src/photo/processing/history.js`: byte-bounded image undo/redo
+- `src/photo/photo-tools.js`: Image to PNG tool controls, correction brushes and PDF hand-off
 - `src/pdf/errors.js`: plain-language PDF errors and the 99 MB limit
 - `src/pdf/forms.js`: AcroForm field discovery and value application
 - `src/pdf/pdf-export.js`: PDF output generation
 - `styles/`: `app.css` (Home and Signature Maker), `photo-tools.css` (Image to PNG), `pdf-editor.css` (editor), shared `tokens.css`
-- `docs/`: `HANDOFF.md` (engineering log); `docs/archive/` holds old debug notes
+- `docs/`: `HANDOFF.md` (engineering log), `CHANGELOG.md` (why the product changed), and `UX-RULESET.md` (product UI and engineering quality bar); `docs/archive/` holds old debug notes
 - `tests/unit/`: image, PDF and privacy boundary tests
 - `tests/e2e/`: browser acceptance tests
 
@@ -76,6 +79,12 @@ npm audit
 - Password-protected PDFs are not supported yet; the editor says so instead of failing silently.
 - Text with characters outside the standard PDF font (for example Hindi, Arabic or Chinese) is added to the PDF as a PNG image. It is **not selectable or searchable** in the exported PDF.
 - The editor adds new content on top of pages; it does not edit existing PDF text.
+- Image to PNG removes edge-connected flat-colour backgrounds. It does not detect or segment people, faces, clothing or semantic objects. Reliable semantic cutouts require a separately licensed, local computer-vision segmentation model; no LLM or external image service is used.
+- Photo editing is limited to 8 megapixels and 24 MB per input image. Undo history is capped at 64 MiB; the number of undo steps depends on image dimensions.
+
+## UI quality and architecture
+
+Read [docs/UX-RULESET.md](docs/UX-RULESET.md) before changing user-facing screens or tool controls. It records the Unslop attribution, Taste scope, adopted Arena principles, accessibility requirements, image-processing boundaries and reusable module rules. [docs/CHANGELOG.md](docs/CHANGELOG.md) records what changed and why; [docs/HANDOFF.md](docs/HANDOFF.md) tracks work status and release boundaries.
 
 ## Release guard
 

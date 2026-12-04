@@ -195,3 +195,15 @@ test('Reload PDF editor presents export, reload and cancel choices', async ({ pa
   await expect(page.locator('#unsaved-dialog')).toBeHidden();
   await expect(page.locator('#workspace')).toBeVisible();
 });
+\ntest('PDF inspector colour presets update the selected object and remain in sync with custom ink', async ({ page }) => {
+  await openEditor(page);
+  await page.locator('[data-tool="text"]').click();
+  await page.locator('#object-canvas').click({ position: { x: 120, y: 140 } });
+  await expect(page.locator('#object-properties')).toBeVisible();
+  await page.locator('[data-pdf-color="#247a57"]').click();
+  await expect(page.locator('#prop-color')).toHaveValue('#247a57');
+  await expect(page.locator('[data-pdf-color="#247a57"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#prop-color').evaluate(input => { input.value = '#c0392b'; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(page.locator('[data-pdf-color="#c0392b"]')).toHaveAttribute('aria-pressed', 'true');
+});
+

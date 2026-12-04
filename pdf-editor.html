@@ -111,8 +111,8 @@
         </section>
         <section class="inspector-section photo-tools-section">
           <div class="panel-heading"><span>Photo tools</span></div>
-          <a class="photo-tool-link" href="/SignStudio/photo-tools.html" target="_blank" rel="noopener">Image to PNG · Remove background</a>
-          <a class="photo-tool-link" href="/SignStudio/index.html#cleaner" target="_blank" rel="noopener">Signature Maker · Clean handwriting</a>
+          <button class="photo-tool-link" id="open-photo-tools" type="button">Open Image to PNG in this workspace</button>
+          <a class="photo-tool-link" href="/SignStudio/index.html#cleaner">Signature Maker · Clean handwriting</a>
         </section>
         <section class="inspector-section">
           <div class="panel-heading"><span>Selected object</span><span id="selection-type">None</span></div>
@@ -130,6 +130,13 @@
               </label>
               <label class="field-label">Colour
                 <input id="prop-color" type="color" value="#172b4d">
+                <span class="pdf-color-palette" role="group" aria-label="Text and mark colours">
+                  <button type="button" data-pdf-color="#172b4d" aria-label="Navy" aria-pressed="true" style="--swatch:#172b4d"></button>
+                  <button type="button" data-pdf-color="#c0392b" aria-label="Red" aria-pressed="false" style="--swatch:#c0392b"></button>
+                  <button type="button" data-pdf-color="#247a57" aria-label="Green" aria-pressed="false" style="--swatch:#247a57"></button>
+                  <button type="button" data-pdf-color="#111827" aria-label="Black" aria-pressed="false" style="--swatch:#111827"></button>
+                  <button type="button" data-pdf-color="#ffffff" aria-label="White" aria-pressed="false" style="--swatch:#ffffff"></button>
+                </span>
               </label>
               <label class="field-label">Width
                 <input id="prop-width" type="number" min="0.1" step="0.5">
@@ -185,6 +192,14 @@
     </section>
   </main>
 
+  <dialog class="photo-tools-dialog" id="photo-tools-dialog" aria-labelledby="photo-tools-dialog-title">
+    <div class="photo-tools-dialog-heading">
+      <div><p class="eyebrow">PHOTO TOOL</p><h2 id="photo-tools-dialog-title">Image to PNG</h2></div>
+      <button class="dialog-close" id="close-photo-tools" type="button" aria-label="Close Image to PNG">×</button>
+    </div>
+    <iframe id="photo-tools-frame" title="Image to PNG editor with background removal and manual image correction" loading="lazy"></iframe>
+  </dialog>
+
   <dialog class="signature-dialog unsaved-dialog" id="unsaved-dialog" aria-labelledby="unsaved-dialog-title">
     <div class="dialog-heading"><div><p class="eyebrow">UNSAVED PDF WORK</p><h2 id="unsaved-dialog-title">Your work is only in this tab</h2></div></div>
     <p id="unsaved-dialog-copy">Leaving now will remove the loaded PDF, form edits and objects from memory. Export the current PDF before leaving.</p>
@@ -199,6 +214,15 @@
     <form method="dialog">
       <div class="dialog-heading"><div><p class="eyebrow">SIGNATURE</p><h2 id="signature-dialog-title">Create handwritten signature</h2></div><button class="dialog-close" value="cancel" aria-label="Close signature dialog">×</button></div>
       <p>Draw with a mouse, finger or stylus. The signature remains in memory until you close the document.</p>
+      <div class="signature-ink-controls">
+        <label for="signature-color">Ink colour <input id="signature-color" type="color" value="#172b4d"></label>
+        <div class="signature-color-palette" role="group" aria-label="Signature ink colours">
+          <button type="button" data-signature-color="#172b4d" aria-label="Navy ink" aria-pressed="true" style="--swatch:#172b4d"></button>
+          <button type="button" data-signature-color="#c0392b" aria-label="Red ink" aria-pressed="false" style="--swatch:#c0392b"></button>
+          <button type="button" data-signature-color="#247a57" aria-label="Green ink" aria-pressed="false" style="--swatch:#247a57"></button>
+          <button type="button" data-signature-color="#111827" aria-label="Black ink" aria-pressed="false" style="--swatch:#111827"></button>
+        </div>
+      </div>
       <canvas id="signature-pad" width="1000" height="300" aria-label="Signature drawing area"></canvas>
       <div class="dialog-actions"><button class="secondary-button" id="clear-signature" type="button">Clear</button><span></span><button class="secondary-button" value="cancel">Cancel</button><button class="primary-button" id="use-signature" type="button">Use signature</button></div>
     </form>
