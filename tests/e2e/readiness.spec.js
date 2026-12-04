@@ -31,10 +31,10 @@ async function exportBytes(page) {
 test.describe('mobile layout at 390 px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('all three menu items are visible and not clipped', async ({ page }) => {
+  test('all four menu items are visible and not clipped', async ({ page }) => {
     await page.goto('./');
     const items = mainNav(page).locator(':is(a, button)');
-    await expect(items).toHaveCount(3);
+    await expect(items).toHaveCount(4);
     const report = await items.evaluateAll(elements => elements.map(element => {
       const box = element.getBoundingClientRect();
       const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
@@ -45,6 +45,7 @@ test.describe('mobile layout at 390 px', () => {
         fullyShown: element.scrollWidth <= element.clientWidth + 1
       };
     }));
+    expect(report.map(item => item.label)).toEqual(['Home', 'Signature Maker', 'Image to PNG', 'PDF Editor']);
     for (const item of report) expect(item, item.label).toEqual({ label: item.label, inViewport: true, notCovered: true, fullyShown: true });
     const navOverflow = await mainNav(page).evaluate(nav => nav.scrollWidth - nav.clientWidth);
     expect(navOverflow).toBeLessThanOrEqual(1);
