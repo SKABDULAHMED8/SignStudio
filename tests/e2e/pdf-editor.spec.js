@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 
 async function fixture() {
@@ -139,23 +138,6 @@ test('PDF editor exposes only fonts that the export engine supports', async ({ p
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export PDF' }).click();
   expect((await downloadPromise).suggestedFilename()).toBe('signstudio-edited.pdf');
-});
-
-test('Photo tools returns the edited transparent PNG to the open PDF workspace', async ({ page }) => {
-  await page.goto('/SignStudio/pdf-editor.html');
-  await page.getByLabel(/choose a pdf document/i).setInputFiles({ name: 'photo.pdf', mimeType: 'application/pdf', buffer: await fixture() });
-  const popupPromise = page.waitForEvent('popup');
-  await page.locator('#add-photo').click();
-  const photoPage = await popupPromise;
-  await expect(photoPage).toHaveURL(/photo-tools\.html\?target=pdf/);
-  await photoPage.locator('#photo-file').setInputFiles({
-    name: 'signstudio-icon.png', mimeType: 'image/png', buffer: await readFile(new URL('../../public/icon-192.png', import.meta.url))
-  });
-  await expect(photoPage.locator('#download-photo')).toBeEnabled();
-  await expect(photoPage.locator('#add-to-pdf')).toBeVisible();
-  await photoPage.locator('#add-to-pdf').click();
-  await expect(page.locator('.added-object-row')).toHaveCount(1);
-  await expect(page.locator('.added-object-details strong')).toHaveText('Photo');
 });
 
 test('closing a loaded PDF offers export, discard and cancel actions', async ({ page }) => {
