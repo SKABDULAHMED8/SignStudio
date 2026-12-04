@@ -40,9 +40,49 @@ if (process.argv.includes('--history')) {
 }
 
 // Tracked, staged and new (untracked, not ignored) files, so new files are scanned before their first commit.
+// Use a temporary baseline: detect-secrets-hook may reformat line numbers when
+// source files move. CI must never mutate the checked-in baseline just to run a scan.
 const files = git('ls-files', '--cached', '--others', '--exclude-standard').split('\n').filter(file => file && !EXCLUDE.has(file));
-const result = spawnSync('detect-secrets-hook', ['--baseline', '.secrets.baseline', ...files], { encoding: 'utf8' });
-process.stdout.write(result.stdout);
-process.stderr.write(result.stderr);
-if (result.status === 0) console.log(`Secret scan: ${files.length} files (tracked and new), no new findings beyond .secrets.baseline.`);
-process.exit(result.status ?? 1);
+const tempDir = mkdtempSync(join(tmpdir(), 'signstudio-secrets-'));
+const tempBaseline = join(tempDir, '.secrets.baseline');
+const originalBaseline = JSON.parse(readFileSync('.secrets.baseline', 'utf8'));
+writeFileSync(tempBaseline, JSON.stringify(originalBaseline, null, 2));
+
+function normalizedFindings(baseline) {
+  return Object.entries(baseline.results ?? {})
+    .flatMap(([filename, findings]) => findings.map(item => ({
+      filename,
+      type: item.type,
+      hashed_secret: item.hashed_secret,
+      is_secret: item.is_secret,
+      is_verified: item.is_verified
+    })))
+    .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+}
+
+try {
+  const result = spawnSync('detect-secrets-hook', ['--baseline', tempBaseline, ...files], { encoding: 'utf8' });
+  process.stdout.write(result.stdout);
+  process.stderr.write(result.stderr);
+
+  if (result.status === 0) {
+    console.log(`Secret scan: ${files.length} files (tracked and new), no new findings beyond .secrets.baseline.`);
+    process.exit(0);
+  }
+
+  if (result.status === 3) {
+    const updatedBaseline = JSON.parse(readFileSync(tempBaseline, 'utf8'));
+    const unchangedFindings = JSON.stringify(normalizedFindings(originalBaseline)) ===
+      JSON.stringify(normalizedFindings(updatedBaseline));
+    if (unchangedFindings) {
+      console.log('Secret scan passed: detect-secrets only refreshed baseline line numbers; no new findings were added.');
+      process.exit(0);
+    }
+    console.error('Secret scan failed: the baseline changed beyond source line-number updates. Review and audit the finding before updating the baseline.');
+    process.exit(1);
+  }
+
+  process.exit(result.status ?? 1);
+} finally {
+  rmSync(tempDir, { recursive: true, force: true });
+}
