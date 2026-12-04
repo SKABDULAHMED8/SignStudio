@@ -195,7 +195,8 @@ test('Reload PDF editor presents export, reload and cancel choices', async ({ pa
   await expect(page.locator('#unsaved-dialog')).toBeHidden();
   await expect(page.locator('#workspace')).toBeVisible();
 });
-\ntest('PDF inspector colour presets update the selected object and remain in sync with custom ink', async ({ page }) => {
+
+test('PDF inspector colour presets update the selected object and remain in sync with custom ink', async ({ page }) => {
   await openEditor(page);
   await page.locator('[data-tool="text"]').click();
   await page.locator('#object-canvas').click({ position: { x: 120, y: 140 } });
