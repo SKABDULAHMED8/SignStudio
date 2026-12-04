@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | LOCKED |
-| **Lock holder** | ChatGPT |
+| **Status** | FREE |
+| **Lock holder** | None |
 | Repository | `SKABDULAHMED8/SignStudio` |
 | Branch | `work` |
-| Verified code HEAD | `dd0fd2d141229ae021281a93fe2e20aaaeb0f176` (application code; final handoff-only commit: `eeb4f461a3218250cc89d3781621366e00974bc1`) |
-| Current phase | Owner-requested work-branch implementation complete; unit tests, build and Playwright E2E all pass. Awaiting owner review and `Approve-Release` |
+| Verified code HEAD | `73309d25e8467170a74dc656a3692f3a5445dbc4` (verified application code; this handoff update follows it) |
+| Current phase | Owner-requested tool settings, PDF photo integration and UX rules complete on `work`; full GitHub Actions verification passed. Awaiting owner review and `Approve-Release` |
 | `main` | untouched (`22064ea5365b199077a1c8e74c20a3dbb585937b`) |
 | Deployment | none (`deploy.yml` is manual `workflow_dispatch` + `Approve-Release` only) |
 
@@ -143,5 +143,11 @@ None at `1c0d76c` (`git status` clean). The only later change is this file.
 - **Implementation scope:** crop / rotate / flip use pixel transforms; the Image to PNG editor exposes brush opacity, colour presets, preview backgrounds and linked top/sidebar brush controls; undo/redo uses a 64 MiB byte budget; PDF object and signature ink palettes use presets plus custom colour; the PDF Editor opens Image to PNG in an embedded dialog and accepts the generated PNG; Home labels/navigation and duplicate information are cleaned up.
 - **Algorithm boundary:** automatic background removal is edge-connected colour flood fill. It does not identify or segment people, faces, clothing, hair or objects. No LLM or semantic segmentation model is included. Do not describe this release as AI background removal.
 - **Privacy:** image and PDF processing remains browser-memory-only. No image uploads or persistent storage were added.
-- **CI status:** implementation verification is pending the workflow run for the resulting code commit. Do not mark this task complete until lint, unit tests, production build, Playwright E2E, secret scans and production dependency audit have passed. Record the exact run ID and test counts below after verification.
+- **CI status:** the pending checkpoint was superseded by the final successful run recorded in the 2026-12-04 log entry below.
 - **Known trade-off:** the 64 MiB history cap means fewer undo states for larger images. Image to PNG remains limited to 24 MB and 8 megapixels.
+
+
+- **2026-12-04 · ChatGPT — completed owner-assigned tool and UX corrections on `work`.** Verified code HEAD: `73309d25e8467170a74dc656a3692f3a5445dbc4`. Added pixel-based crop / rotate / flip operations, brush opacity and linked brush controls, ink presets and custom colour, preview backgrounds, byte-bounded undo/redo, PDF object and signature ink palettes, and an embedded Image to PNG editor with same-origin PNG hand-off to the active PDF. Refined Home hierarchy / navigation and added `docs/UX-RULESET.md`, `docs/CHANGELOG.md`, and updated `README.md` / `DEVELOPMENT.md`. The ruleset records Unslop attribution and relevant Taste / Arena principles, accessibility, product truth, privacy and reusable processing boundaries. Corrected the secret scan wrapper to use a temporary baseline and avoid mutating the checked-in baseline during CI.
+  **Exact GitHub Actions verification:** run [`47402096786`](https://github.com/SKABDULAHMED8/SignStudio/actions/runs/47402096786) on commit `73309d25e8467170a74dc656a3692f3a5445dbc4` completed successfully. ESLint: passed. Unit tests: **93 passed, 0 failed**. Production build: passed. Working-tree secret scan: passed. Secret history scan: passed. `npm audit --omit=dev`: passed. Playwright Chromium: **55 passed, 0 failed**. The browser suite included photo transforms / crop / undo-redo, PDF colour presets, the embedded photo-to-PDF round trip, mobile navigation and accessibility checks. No new image uploads or persistent browser storage were added. No merge, PR, release or deployment; `main` remains untouched.
+  **Known functional boundary:** automatic Image to PNG background removal remains edge-connected colour flood fill. It does not identify faces, people, clothing, hair or semantic objects. No LLM or semantic-segmentation model is included; do not describe this as AI background removal. The tool is capped at 24 MB / 8 megapixels with a 64 MiB undo-history budget.
+  **Lock released:** Status FREE; Lock holder None.
