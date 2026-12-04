@@ -17,8 +17,9 @@ test('GitHub Pages SEO metadata and chat previews use the canonical public URL',
   assert.ok(html.includes('https://skabdulahmed8.github.io/SignStudio/social-preview.png'));
   assert.ok(html.includes('name="twitter:card" content="summary_large_image"'));
   assert.match(html, /"@type":\s*"SoftwareApplication"/);
-  assert.match(html, /How it works/);
-  assert.match(html, /Privacy/);
+  assert.doesNotMatch(html, /<h2[^>]*>How it works<\/h2>/i, 'avoid a redundant process section when the tool cards already explain the workflow');
+  assert.match(html, /Privacy by design/);
+  assert.match(html, /Files are processed in browser memory/i);
   assert.match(html, /SignStudio questions/);
   assert.match(html, /not a general-purpose photo cutout tool/i);
   assert.match(html, /Draw and place handwritten signatures on PDF pages/);
