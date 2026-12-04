@@ -60,6 +60,7 @@ function normalizedFindings(baseline) {
     .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
 
+let exitCode = 1;
 try {
   const result = spawnSync('detect-secrets-hook', ['--baseline', tempBaseline, ...files], { encoding: 'utf8' });
   process.stdout.write(result.stdout);
@@ -67,22 +68,21 @@ try {
 
   if (result.status === 0) {
     console.log(`Secret scan: ${files.length} files (tracked and new), no new findings beyond .secrets.baseline.`);
-    process.exit(0);
-  }
-
-  if (result.status === 3) {
+    exitCode = 0;
+  } else if (result.status === 3) {
     const updatedBaseline = JSON.parse(readFileSync(tempBaseline, 'utf8'));
     const unchangedFindings = JSON.stringify(normalizedFindings(originalBaseline)) ===
       JSON.stringify(normalizedFindings(updatedBaseline));
     if (unchangedFindings) {
       console.log('Secret scan passed: detect-secrets only refreshed baseline line numbers; no new findings were added.');
-      process.exit(0);
+      exitCode = 0;
+    } else {
+      console.error('Secret scan failed: the baseline changed beyond source line-number updates. Review and audit the finding before updating the baseline.');
     }
-    console.error('Secret scan failed: the baseline changed beyond source line-number updates. Review and audit the finding before updating the baseline.');
-    process.exit(1);
+  } else {
+    exitCode = result.status ?? 1;
   }
-
-  process.exit(result.status ?? 1);
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
 }
+process.exit(exitCode);
