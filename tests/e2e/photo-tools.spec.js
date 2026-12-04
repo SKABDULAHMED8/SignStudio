@@ -35,3 +35,34 @@ test('home page advertises Signature Maker, PDF Editor and Image to PNG', async 
   await page.locator('.tool-card[data-open="photo"]').click();
   await expect(page).toHaveURL(/photo-tools\.html$/);
 });
+
+
+test('Image to PNG exposes working adjustment controls, transforms and crop selection', async ({ page }) => {
+  await page.goto('/SignStudio/photo-tools.html');
+  await page.locator('#photo-file').setInputFiles({ name: 'fixture.png', mimeType: 'image/png', buffer: await icon() });
+  const canvas = page.locator('#photo-canvas');
+  await expect(canvas).toBeVisible();
+
+  await page.locator('#brush-opacity').fill('45');
+  await expect(page.locator('#brush-opacity-value')).toHaveText('45%');
+  await page.locator('[data-palette-color="#c0392b"]').click();
+  await expect(page.locator('[data-palette-color="#c0392b"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#preview-background').selectOption('dark');
+  await expect(page.locator('#photo-stage')).toHaveClass(/preview-dark/);
+
+  await page.locator('#rotate-right').click();
+  await expect(page.locator('#undo-photo')).toBeEnabled();
+  await page.locator('#flip-horizontal').click();
+  await page.locator('#crop-mode').click();
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + box.width * .15, box.y + box.height * .15);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .8, box.y + box.height * .8, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator('#apply-crop')).toBeEnabled();
+  await page.locator('#apply-crop').click();
+  await expect(page.locator('#undo-photo')).toBeEnabled();
+  await page.locator('#undo-photo').click();
+  await expect(page.locator('#redo-photo')).toBeEnabled();
+  await page.locator('#redo-photo').click();
+});
