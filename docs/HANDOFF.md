@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Status** | FREE |
-| **Lock holder** | None |
+| **Status** | LOCKED |
+| **Lock holder** | ChatGPT |
 | Repository | `SKABDULAHMED8/SignStudio` |
 | Branch | `work` |
 | Verified code HEAD | `73309d25e8467170a74dc656a3692f3a5445dbc4` (verified application code; this handoff update follows it) |
@@ -16,6 +16,8 @@
 **About this file's own commit:** this file is committed on top of the code baseline, so it can't contain its own SHA. Check with `git log -1 -- docs/HANDOFF.md`: its parent must be the prior handoff commit, and it must change only this file.
 
 ## Log (append-only, newest last)
+
+- **2026-12-05 · ChatGPT — owner-assigned PDF editor usability and typography task.** Took the single-writer lock from FREE on `work`. Scope: fix direct photo insertion discoverability, add compact overflow tool grouping and repeatable mark placement (including bullet marks), keep signature drawing in the PDF tab with ink palette, add properly licensed handwritten font choices with output-preview parity, improve tool action/reload/navigation controls and local icons. Use only fonts with verified app-redistribution rights from the supplied archive. Preserve browser-memory-only processing. No push, deployment, release, PR, merge, `main` or rule changes. Tests first; append exact verification and release the lock before stopping.
 - **2026-12-02 · ChatGPT — owner-assigned UI cleanup.** Took the lock from FREE for the SignStudio Home-screen unslop task on `work`. User supplied the current Home screenshot and requested use of `heydamir/unslop` as the design review guide. Scope: Home landing surface and shared brand treatment only; preserve tool behavior and local-only processing. No deployment or `main` changes.
 
 
