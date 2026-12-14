@@ -24,7 +24,7 @@ test('SEO and GEO: each static page has one primary H1 and a canonical URL', asy
 
 test('SEO and GEO: homepage provides answer-first product facts in a semantic HTML table', async () => {
   const html = await read('index.html');
-  assert.match(html, /<p class="lead">Make a handwritten signature PNG, remove a flat image background, or fill a PDF\./);
+  assert.match(html, /<p class="lead">SignStudio is a free browser-based toolset for handwritten signature PNGs, flat-background image cleanup and PDF form filling\./);
   assert.match(html, /<table class="fact-table">[\s\S]*?<thead>[\s\S]*?<tbody>/);
   for (const fact of ['24 MB', '8 megapixels', '99 MB', 'edge', 'cryptographic signatures']) {
     assert.ok(html.toLowerCase().includes(fact.toLowerCase()), 'homepage fact: ' + fact);
