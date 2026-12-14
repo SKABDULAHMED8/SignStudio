@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const ROOT = new URL('../../', import.meta.url);
 const read = path => readFile(new URL(path, ROOT), 'utf8');
-const oneH1 = html => (html.match(/<h1(?:\\s|>)/gi) ?? []).length;
+const oneH1 = html => html.split('<h1').length - 1;
 
 test('SEO and GEO: each static page uses one H1 for each active view and a canonical URL', async () => {
   const pages = [
@@ -18,12 +18,12 @@ test('SEO and GEO: each static page uses one H1 for each active view and a canon
   const cleanerEnd = home.indexOf('data-panel="convert"', cleanerStart);
   assert.ok(cleanerStart >= 0 && cleanerEnd > cleanerStart, 'Signature Maker view exists');
   const cleaner = home.slice(cleanerStart, cleanerEnd);
-  assert.match(home, /<h1>Work with your files\\./);
-  assert.match(cleaner, /<h1>Signature Maker<\\/h1>/);
+  assert.ok(home.includes('<h1>Work with your files.'), 'home view has an H1');
+  assert.ok(cleaner.includes('<h1>Signature Maker</h1>'), 'Signature Maker view has an H1');
   assert.equal(oneH1(await read('photo-tools.html')), 1, 'photo tools has one page H1');
   const pdf = await read('pdf-editor.html');
-  assert.match(pdf, /<h1>Make every placement precise\\.<\\/h1>/);
-  assert.match(pdf, /<h1 class="visually-hidden" id="workspace-title">PDF editing workspace<\\/h1>/);
+  assert.ok(pdf.includes('<h1>Make every placement precise.</h1>'), 'PDF upload view has an H1');
+  assert.ok(pdf.includes('<h1 class="visually-hidden" id="workspace-title">PDF editing workspace</h1>'), 'PDF workspace has an H1');
   assert.equal(oneH1(await read('about.html')), 1, 'About page has one page H1');
 
   for (const [path, canonical] of pages) {
