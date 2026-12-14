@@ -1,0 +1,30 @@
+{
+  "name": "SignStudio - Private Image, Signature and PDF Tools",
+  "short_name": "SignStudio",
+  "description": "Create transparent signatures, remove flat image backgrounds, and edit PDFs locally in your browser.",
+  "start_url": "/SignStudio/",
+  "scope": "/SignStudio/",
+  "display": "standalone",
+  "background_color": "#f7f7f4",
+  "theme_color": "#172b4d",
+  "icons": [
+    {
+      "src": "/SignStudio/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/SignStudio/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/SignStudio/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

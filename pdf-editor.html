@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b2d">
+  <meta name="description" content="Edit PDFs in your browser: fill fields, add text, photos, ticks and a handwritten signature. Files stay on your device. No upload or account.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="application-name" content="SignStudio">
+  <title>PDF Editor | SignStudio</title>
+  <link rel="canonical" href="https://skabdulahmed8.github.io/SignStudio/pdf-editor.html">
+  <link rel="icon" href="/SignStudio/favicon.ico" sizes="any">
+  <link rel="icon" href="/SignStudio/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/SignStudio/apple-touch-icon.png">
+  <link rel="manifest" href="/SignStudio/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SignStudio">
+  <meta property="og:title" content="PDF Editor | SignStudio">
+  <meta property="og:description" content="Fill and edit PDFs and place a handwritten signature locally in your browser. Files are not uploaded.">
+  <meta property="og:url" content="https://skabdulahmed8.github.io/SignStudio/pdf-editor.html">
+  <meta property="og:image" content="https://skabdulahmed8.github.io/SignStudio/social-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SignStudio browser tools for image cleanup, PDF editing and handwritten signatures">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PDF Editor | SignStudio">
+  <meta name="twitter:description" content="Fill and edit PDFs and place a handwritten signature locally in your browser.">
+  <meta name="twitter:image" content="https://skabdulahmed8.github.io/SignStudio/social-preview.png">
+  <link rel="stylesheet" href="/styles/pdf-editor.css">
+</head>
+<body class="editor-page">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
+<symbol id="i-select" viewBox="0 0 24 24"><path d="m5 3 14 7-6 2-2 6z"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19zM13 8l3 3M4 20h6"/></symbol>
+<symbol id="i-tick" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+<symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-bullet" viewBox="0 0 24 24"><path d="M10 7h10M10 12h10M10 17h10"/><circle cx="5.5" cy="7" r="1.4"/><circle cx="5.5" cy="12" r="1.4"/><circle cx="5.5" cy="17" r="1.4"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6.5 9A7 7 0 0 1 19 11M17.5 15A7 7 0 0 1 5 13"/></symbol>
+<symbol id="i-convert" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+<symbol id="i-wand" viewBox="0 0 24 24"><path d="m4 20 10-10M13 4v3M11.5 5.5h3M18 8v3M16.5 9.5h3"/></symbol>
+</defs></svg>
+
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="editor-topbar">
+    <a class="editor-brand" href="/SignStudio/" aria-label="SignStudio home"><img src="/SignStudio/favicon.svg" width="28" height="28" alt="">SignStudio<span>.</span></a>
+    <div class="document-title"><strong id="document-name">PDF Editor</strong><span id="document-status">No document open</span></div>
+    <div class="top-actions">
+      <button class="icon-button" id="reload-editor" type="button" disabled aria-label="Reload PDF editor" title="Reload editor"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg></button>
+      <button class="secondary-button top-convert" id="convert-another" type="button" title="Close this PDF and choose another file"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-convert"/></svg><span>Convert another file</span></button>
+      <button class="icon-button" id="close-document" type="button" disabled aria-label="Close document" title="Close document">×</button>
+      <button class="primary-button" id="export-pdf" type="button" disabled>Export PDF</button>
+    </div>
+  </header>
+
+  <main class="editor-app" id="main-content" tabindex="-1">
+    <section class="upload-screen" id="upload-screen">
+      <div class="upload-panel" id="pdf-drop-zone">
+        <div class="upload-mark" aria-hidden="true">PDF</div>
+        <p class="eyebrow">PRIVATE DOCUMENT WORKSPACE</p>
+        <h1>Make every placement precise.</h1>
+        <p class="upload-copy">Open a PDF to add text, marks, photos and handwritten signatures. All processing stays in this browser session.</p>
+        <input id="pdf-file" type="file" accept="application/pdf,.pdf" aria-label="Choose a PDF document">
+        <button class="primary-button upload-button" id="choose-pdf" type="button">Choose PDF</button>
+        <p class="file-note">PDF only · Maximum 99 MB · No account or upload</p>
+      </div>
+    </section>
+
+    <section class="workspace is-hidden" id="workspace" aria-labelledby="workspace-title">
+        <h1 class="visually-hidden" id="workspace-title">PDF editing workspace</h1>
+      <section class="page-rail" id="page-rail" aria-label="PDF pages">
+        <div class="panel-heading"><span>Pages</span><span id="page-count">0</span></div>
+        <div class="page-list" id="page-list"></div>
+      </section>
+
+      <section class="document-workspace">
+        <div class="tool-row" role="toolbar" aria-label="PDF editing tools">
+          <div class="tool-group">
+            <button class="tool-button" id="undo" type="button" disabled title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-undo"/></svg></button>
+            <button class="tool-button" id="redo" type="button" disabled title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-redo"/></svg></button>
+          </div>
+          <span class="tool-separator"></span>
+          <div class="tool-group" id="editing-tools">
+            <button class="tool-button active" data-tool="select" type="button" aria-pressed="true"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-select"/></svg><small>Select</small></button>
+            <button class="tool-button" data-tool="text" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-text"/></svg><small>Text</small></button>
+            <button class="tool-button" id="add-photo" type="button" title="Add a photo from your device" aria-label="Add photo"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-photo"/></svg><small>Add photo</small></button>
+            <button class="tool-button" id="add-signature" type="button" aria-label="Signature"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-pen"/></svg><small>Signature</small></button>
+            <div class="more-tools">
+              <button class="tool-button" id="more-tools" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="more-tools-menu" aria-label="More tools"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-more"/></svg><small>More tools</small></button>
+              <div class="tool-menu" id="more-tools-menu" role="menu" aria-label="More tools" hidden>
+                <button role="menuitem" class="menu-item" data-tool="tick" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-tick"/></svg><span>Tick</span></button>
+                <button role="menuitem" class="menu-item" data-tool="cross" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-cross"/></svg><span>Cross</span></button>
+                <button role="menuitem" class="menu-item" data-tool="bullet" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-bullet"/></svg><span>Bullet point</span></button>
+                <button role="menuitem" class="menu-item" id="menu-cutout" type="button"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-wand"/></svg><span>Cut-out photo</span></button>
+                <button role="menuitem" class="menu-item" id="menu-signature-maker" type="button"><svg class="ico" aria-hidden="true" width="20" height="20"><use href="#i-pen"/></svg><span>Signature Maker</span></button>
+              </div>
+            </div>
+            <label class="repeat-toggle"><input type="checkbox" id="repeat-placement"><span>Place repeatedly</span></label>
+            <input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          </div>
+          <div class="zoom-controls" aria-label="PDF zoom controls">
+            <button class="tool-button compact" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+            <output id="zoom-value">100%</output>
+            <button class="tool-button compact" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+            <button class="zoom-preset" id="zoom-100" type="button">100%</button>
+            <button class="zoom-preset optional-zoom" id="fit-width" type="button">Fit width</button>
+            <button class="zoom-preset optional-zoom" id="fit-page" type="button">Fit page</button>
+          </div>
+        </div>
+
+        <div class="canvas-scroller" id="canvas-scroller" tabindex="0" role="region" aria-label="Page view">
+          <div class="canvas-stage" id="canvas-stage">
+            <canvas id="pdf-canvas" aria-label="Rendered PDF page"></canvas>
+            <canvas id="object-canvas" aria-label="Editable PDF objects. Use the selection tool to select and move an object."></canvas>
+          </div>
+        </div>
+        <div class="workspace-footer">
+          <span id="page-indicator">Page 0 of 0</span>
+          <span id="workspace-hint" aria-live="polite">Choose a tool, then select the page.</span>
+          <button class="text-button" id="toggle-properties" type="button" aria-expanded="false">Properties</button>
+        </div>
+      </section>
+
+      <section class="inspector" id="inspector" aria-label="Properties and document fields">
+        <section class="inspector-section added-objects-section">
+          <button class="panel-heading added-objects-toggle" id="toggle-added-objects" type="button" aria-expanded="false" aria-controls="added-object-list">
+            <span>Added to this PDF <span class="object-count" id="added-object-count">0</span></span>
+            <span class="dropdown-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="added-object-list is-hidden" id="added-object-list" role="list" aria-label="Objects added to this PDF" tabindex="0">
+            <p class="muted-copy" id="added-object-empty">Objects you add will appear here, newest first.</p>
+          </div>
+        </section>
+        <section class="inspector-section photo-tools-section">
+          <div class="panel-heading"><span>Photo tools</span></div>
+          <button class="photo-tool-link" id="open-photo-tools" type="button">Open Image to PNG in this workspace</button>
+          <button class="photo-tool-link" id="open-signature-maker" type="button">Signature Maker · clean up handwriting in this workspace</button>
+        </section>
+        <section class="inspector-section">
+          <div class="panel-heading"><span>Selected object</span><span id="selection-type">None</span></div>
+          <p class="empty-selection" id="empty-selection">Select an object on the page to edit its properties.</p>
+          <div id="object-properties" class="is-hidden">
+            <label class="field-label">Text content
+              <textarea id="prop-text" rows="2" maxlength="1000"></textarea>
+            </label>
+            <p class="font-sample" id="font-sample" aria-hidden="true">The quick brown fox jumps over the lazy dog</p>
+            <div class="field-grid">
+              <label class="field-label">Font family
+                <select id="prop-font-family"></select>
+              </label>
+              <div class="field-label style-row" role="group" aria-label="Text style">
+                <button class="style-toggle" id="prop-bold" type="button" aria-pressed="false" aria-label="Bold"><b>B</b></button>
+                <button class="style-toggle" id="prop-italic" type="button" aria-pressed="false" aria-label="Italic"><i>I</i></button>
+              </div>
+              <label class="field-label">Font size
+                <input id="prop-font-size" type="number" min="1" max="240" step="0.5" value="12">
+              </label>
+              <label class="field-label">Colour
+                <input id="prop-color" type="color" value="#172b4d">
+                <span class="pdf-color-palette" role="group" aria-label="Text and mark colours">
+                  <button type="button" data-pdf-color="#172b4d" aria-label="Navy" aria-pressed="true" style="--swatch:#172b4d"></button>
+                  <button type="button" data-pdf-color="#c0392b" aria-label="Red" aria-pressed="false" style="--swatch:#c0392b"></button>
+                  <button type="button" data-pdf-color="#247a57" aria-label="Green" aria-pressed="false" style="--swatch:#247a57"></button>
+                  <button type="button" data-pdf-color="#111827" aria-label="Black" aria-pressed="false" style="--swatch:#111827"></button>
+                  <button type="button" data-pdf-color="#ffffff" aria-label="White" aria-pressed="false" style="--swatch:#ffffff"></button>
+                </span>
+              </label>
+              <label class="field-label">Width
+                <input id="prop-width" type="number" min="0.1" step="0.5">
+              </label>
+              <label class="field-label">Height
+                <input id="prop-height" type="number" min="0.1" step="0.5">
+              </label>
+              <label class="field-label">Unit
+                <select id="prop-unit"><option value="pt">pt</option><option value="mm">mm</option><option value="in">in</option></select>
+              </label>
+              <label class="field-label">Rotation
+                <input id="prop-rotation" type="number" min="-360" max="360" step="1" value="0">
+              </label>
+            </div>
+            <label class="check-line"><input id="prop-lock-ratio" type="checkbox" checked> Keep aspect ratio</label>
+            <div class="property-divider"></div>
+            <div class="panel-heading"><span>Position</span><span class="unit-note">PDF points</span></div>
+            <div class="field-grid">
+              <label class="field-label">X
+                <input id="prop-x" type="number" step="0.1">
+              </label>
+              <label class="field-label">Y
+                <input id="prop-y" type="number" step="0.1">
+              </label>
+            </div>
+            <div class="move-pad" aria-label="Nudge selected object">
+              <span></span><button data-nudge="0,1" type="button" aria-label="Move up">↑</button><span></span>
+              <button data-nudge="-1,0" type="button" aria-label="Move left">←</button><span class="move-centre">MOVE</span><button data-nudge="1,0" type="button" aria-label="Move right">→</button>
+              <span></span><button data-nudge="0,-1" type="button" aria-label="Move down">↓</button><span></span>
+            </div>
+            <div class="nudge-options"><button data-nudge-step="1" class="selected" type="button">1 pt</button><button data-nudge-step="10" type="button">10 pt</button></div>
+            <div class="property-divider"></div>
+            <label class="field-label">Anchor reference
+              <select id="prop-anchor">
+                <option value="">Unanchored</option>
+                <option value="top-left">Top left</option><option value="top-center">Top centre</option><option value="top-right">Top right</option>
+                <option value="center-left">Centre left</option><option value="center">Centre</option><option value="center-right">Centre right</option>
+                <option value="bottom-left">Bottom left</option><option value="bottom-center">Bottom centre</option><option value="bottom-right">Bottom right</option>
+              </select>
+            </label>
+            <label class="check-line"><input id="prop-position-lock" type="checkbox"> Lock movement</label>
+            <div class="object-actions">
+              <button class="secondary-button" id="duplicate-object" type="button">Duplicate</button>
+              <button class="danger-button" id="delete-object" type="button">Delete object</button>
+            </div>
+          </div>
+        </section>
+        <section class="inspector-section form-fields-section">
+          <div class="panel-heading"><span>Interactive PDF fields</span></div>
+          <div id="interactive-fields"><p class="muted-copy">Open a PDF to inspect its form fields.</p></div>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <dialog class="photo-tools-dialog" id="photo-tools-dialog" aria-labelledby="photo-tools-dialog-title">
+    <div class="photo-tools-dialog-heading">
+      <div><p class="eyebrow">PHOTO TOOL</p><h2 id="photo-tools-dialog-title">Image to PNG</h2></div>
+      <button class="dialog-close" id="close-photo-tools" type="button" aria-label="Close Image to PNG">×</button>
+    </div>
+    <iframe id="photo-tools-frame" title="Image to PNG editor with background removal and manual image correction" loading="lazy"></iframe>
+  </dialog>
+
+  <dialog class="signature-dialog unsaved-dialog" id="unsaved-dialog" aria-labelledby="unsaved-dialog-title">
+    <div class="dialog-heading"><div><p class="eyebrow">UNSAVED PDF WORK</p><h2 id="unsaved-dialog-title">Your work is only in this tab</h2></div></div>
+    <p id="unsaved-dialog-copy">Leaving now will remove the loaded PDF, form edits and objects from memory. Export the current PDF before leaving.</p>
+    <div class="dialog-actions unsaved-actions">
+      <button class="primary-button" id="unsaved-export" type="button">Export PDF</button>
+      <button class="secondary-button" id="unsaved-discard" type="button">No thanks, reload</button>
+      <button class="secondary-button" id="unsaved-cancel" type="button">Cancel reload</button>
+    </div>
+  </dialog>
+
+  <dialog class="photo-tools-dialog" id="signature-maker-dialog" aria-labelledby="signature-maker-title">
+    <div class="photo-tools-dialog-heading">
+      <div><p class="eyebrow">SIGNATURE TOOL</p><h2 id="signature-maker-title">Signature Maker</h2></div>
+      <button class="dialog-close" id="close-signature-maker" type="button" aria-label="Close Signature Maker">×</button>
+    </div>
+    <iframe id="signature-maker-frame" title="Signature Maker: clean up a photographed signature"></iframe>
+  </dialog>
+
+  <dialog class="signature-dialog" id="signature-dialog" aria-labelledby="signature-dialog-title">
+    <form method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">SIGNATURE</p><h2 id="signature-dialog-title">Create handwritten signature</h2></div><button class="dialog-close" value="cancel" aria-label="Close signature dialog">×</button></div>
+      <p>Draw with a mouse, finger or stylus. The signature remains in memory until you close the document.</p>
+      <div class="signature-ink-controls">
+        <label for="signature-color">Pen colour <input id="signature-color" type="color" value="#1b3a8c"></label>
+        <div class="signature-color-palette" role="group" aria-label="Signature ink colours">
+          <button type="button" data-signature-color="#1b3a8c" aria-label="Blue ink" aria-pressed="true" style="--swatch:#1b3a8c"></button>
+          <button type="button" data-signature-color="#111827" aria-label="Black ink" aria-pressed="false" style="--swatch:#111827"></button>
+          <button type="button" data-signature-color="#247a57" aria-label="Green ink" aria-pressed="false" style="--swatch:#247a57"></button>
+          <button type="button" data-signature-color="#c0392b" aria-label="Red ink" aria-pressed="false" style="--swatch:#c0392b"></button>
+        </div>
+      </div>
+      <canvas id="signature-pad" width="1000" height="300" aria-label="Signature drawing area"></canvas>
+      <div class="dialog-actions"><button class="secondary-button" id="clear-signature" type="button">Clear</button><span></span><button class="secondary-button" value="cancel">Cancel</button><button class="primary-button" id="use-signature" type="button">Use signature</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/pdf/editor.js"></script>
+</body>
+</html>

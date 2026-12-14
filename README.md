@@ -1,168 +1,117 @@
 # SignStudio
 
-**A browser-based workspace for signatures, image cleanup, and PDF editing.**
+**Browser-based signature preparation, image cleanup, and PDF editing.** SignStudio runs in your browser and processes selected files locally on your device.
 
-SignStudio helps you prepare handwritten signatures, create transparent PNG images, and add content to PDF documents. It runs locally in your browser. Your documents and images are processed on your device.
-
-[Open the repository](https://github.com/SKABDULAHMED8/SignStudio) · [Report an issue](https://github.com/SKABDULAHMED8/SignStudio/issues)
-
----
+[Open SignStudio](https://skabdulahmed8.github.io/SignStudio/) · [Report a bug](https://github.com/SKABDULAHMED8/SignStudio/issues) · [Source code](https://github.com/SKABDULAHMED8/SignStudio)
 
 ## Features
 
 ### Signature Maker
-- Import a photo or scan of a handwritten signature.
-- Adjust image processing controls and preview the result.
-- Preview the signature on transparent, white, or dark backgrounds.
+- Extract handwriting or ink from a plain-paper image.
+- Adjust the cleanup result and preview it on transparent, white, or dark backgrounds.
 - Export a transparent PNG.
 
 ### Image to PNG
-- Import JPG, PNG, or WebP images.
-- Remove a flat-colour background with adjustable tolerance.
-- Refine the result with erase and restore brushes.
-- Undo and redo edits.
-- Crop, rotate, and flip the image.
-- Export a transparent PNG.
-
-> Background removal uses flat-colour flood fill. It is not AI object segmentation. Complex backgrounds may require manual brush refinement.
+- Remove flat-colour backgrounds connected to the image edge.
+- Refine the result with erase, restore, and draw brushes.
+- Crop, rotate, flip, undo, and redo edits.
+- Export a transparent PNG or send the result to the PDF Editor.
 
 ### PDF Editor
-- Open PDF documents and fill supported form fields.
-- Add text, handwritten signatures, and photos.
-- Select, move, rotate, resize, and delete added objects.
-- Export the edited document as a PDF.
+- Open PDF documents up to 99 MB.
+- Fill supported interactive PDF form fields.
+- Add text, dates, ticks, crosses, bullet points, photos, and handwritten signatures.
+- Move, resize, and rotate added objects; choose ink colours and supported fonts.
+- Export the edited PDF.
 
-### Privacy-first processing
-- No account or API key is required.
-- No application server is required to process documents.
-- Files are processed in the browser and are not intentionally uploaded.
-- The application does not use browser storage for document persistence.
+## Privacy model
 
----
+- PDF and image processing takes place locally in the browser.
+- SignStudio does not upload selected documents or images to a SignStudio server.
+- The application does not create accounts or save documents, images, signatures, or editing history.
+- The application does not use localStorage, sessionStorage, IndexedDB, cookies, or a service worker for user data.
+- Active work remains in browser memory while the workspace is open. Downloaded files remain under browser and operating-system control.
+
+Close the workspace when you finish. Clearing the workspace releases application-owned references where possible. It is not a guarantee of secure physical memory erasure.
 
 ## Run locally
 
 ### Requirements
 
-- Node.js 22 LTS recommended. Node.js 20.19 or newer is also supported by the pinned Vite 7 toolchain.
-- npm (included with Node.js).
-- A current version of Chrome or Microsoft Edge.
+- Node.js 22 or newer
+- npm
+- Git (optional, for cloning the repository)
 
-### 1. Get the source
+### Install and start
 
-Download the repository ZIP from GitHub and extract it. Or clone the repository:
-
-```powershell
+```bash
 git clone https://github.com/SKABDULAHMED8/SignStudio.git
 cd SignStudio
-```
-
-### 2. Install dependencies
-
-```powershell
 npm ci
-```
-
-### 3. Start the development server
-
-```powershell
 npm run dev
 ```
 
-Open:
+Open **http://127.0.0.1:5173/SignStudio/**. Keep the terminal open while you use the app. Stop the development server with `Ctrl+C`.
 
-**http://127.0.0.1:5173/SignStudio/**
+### Quality checks
 
-Keep the terminal open while using the application. Press `Ctrl+C` to stop the server.
-
----
-
-## Quality checks
-
-Run these commands from the project root:
-
-```powershell
+```bash
 npm run lint
 npm test
 npm run build
-```
-
-For browser tests, install Playwright Chromium once:
-
-```powershell
 npx playwright install chromium
 npm run test:e2e
 ```
 
-Build before running the end-to-end suite. The browser tests use the production build.
+Run `npm run build` before the Playwright suite. The browser tests use the production build. The repository CI workflow also runs secret scans and a production dependency audit.
 
-To preview the production build locally:
+For the Windows walkthrough and manual test checklist, see [RUN-AND-TEST-PC.md](RUN-AND-TEST-PC.md).
 
-```powershell
-npm run preview
-```
+## Production deployment
 
-Then open **http://127.0.0.1:4173/SignStudio/**.
+The production site is hosted with GitHub Pages at:
 
-Optional secret scans require a Git clone and Python:
+**https://skabdulahmed8.github.io/SignStudio/**
 
-```powershell
-pip install detect-secrets==1.5.0
-npm run scan:secrets
-npm run scan:secrets:history
-```
+Deployment is controlled by [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). It is a manual GitHub Actions workflow. It installs the locked dependencies, runs the unit tests, builds the site, runs Playwright tests, and deploys the generated `dist/` directory. The workflow requires the explicit `Approve-Release` input.
 
----
+To deploy from GitHub:
 
-## File and processing limits
+1. Open the repository's **Actions** tab.
+2. Select **Deploy SignStudio to GitHub Pages**.
+3. Select **Run workflow** on `main`.
+4. Select `Approve-Release` and start the workflow.
+5. Confirm that both the build-and-test and deploy jobs succeed.
 
-| Tool | Current documented limit |
-|---|---:|
-| Signature Maker | 24 MB per image |
-| Image to PNG | 24 MB and 8 megapixels |
-| PDF Editor | 99 MiB per PDF |
+The workflow must finish successfully before the site is considered deployed. GitHub Pages must use **GitHub Actions** as its build and deployment source.
 
-Large images and PDFs can use substantial browser memory. Close unused tabs and avoid importing several large files at once.
+## Project layout
+
+- `index.html` — Home and Signature Maker entry point
+- `pdf-editor.html` — PDF Editor
+- `photo-tools.html` — Image to PNG
+- `src/` — application modules and processing logic
+- `styles/` — application styles
+- `public/` — icons, fonts, search metadata, and static assets
+- `tests/unit/` — unit tests
+- `tests/e2e/` — browser acceptance tests
+- `docs/` — engineering notes, changelog, and UX rules
+- `.github/workflows/` — CI, diagnostics, and Pages deployment workflows
 
 ## Known limitations
 
-- Background removal is based on flat-colour flood fill, not AI object recognition.
-- PDF text uses the standard Helvetica, Times Roman, and Courier fonts.
-- Some characters that standard PDF fonts cannot encode (for example, ₹ and Indic scripts) are exported as image content and are not selectable as text.
-- Exported PDFs should be checked in a separate PDF viewer before sharing or printing.
+- Password-protected PDFs are not supported.
+- The PDF Editor adds content over existing pages; it does not rewrite existing PDF text.
+- Text that cannot be represented by the standard PDF fonts, including some non-Latin characters, is rasterized as an image. Such text is not selectable or searchable in the exported PDF.
+- Bundled-font text is exported as an image to preserve its appearance. It is not selectable or searchable.
+- Image background removal uses edge-connected flat-colour segmentation. It is not AI object, person, or face segmentation. Complex backgrounds may need manual brush correction.
+- Photo editing is limited to 8 megapixels and 24 MB per input image. Undo history is limited to 64 MiB.
+- SignStudio does not apply cryptographic digital signatures or verify signer identity.
 
-## Troubleshooting
+## Fonts and third-party licences
 
-| Problem | What to do |
-|---|---|
-| `node` or `npm` is not recognised | Install Node.js, close PowerShell, and open a new terminal. |
-| PowerShell blocks npm scripts | Use Command Prompt, or set the current-user execution policy to `RemoteSigned`. |
-| The app shows a blank page or 404 | Use the full URL, including `/SignStudio/`. |
-| Port 5173 is already in use | Stop the other development server before starting SignStudio. |
-| Playwright cannot find Chromium | Run `npx playwright install chromium`. |
-| Browser tests fail after source changes | Run `npm run build` before `npm run test:e2e`. |
-| Secret scan reports that this is not a Git repository | Run the scan from a Git clone, not from a downloaded source ZIP. |
+Bundled fonts and their redistribution licences are documented in [THIRD-PARTY-FONTS.md](THIRD-PARTY-FONTS.md) and `public/fonts/licenses/`.
 
-## Project structure
+## Licence
 
-The application source is organized by feature:
-
-- `src/pdf/` — PDF editing and export logic.
-- `src/photo/` — image processing tools.
-- `styles/` — application and tool styles.
-- `public/` — static assets.
-- `tests/unit/` — unit tests.
-- `tests/e2e/` — browser end-to-end tests.
-- `docs/` — engineering and usage documentation.
-
-## Development principles
-
-- Keep document processing local to the browser.
-- Do not add remote uploads, analytics, or persistent document storage without an explicit product decision.
-- Preserve accessible keyboard navigation and responsive layouts.
-- Add regression tests for bug fixes and user-facing behavior changes.
-- Keep third-party font and asset licence notices with the distributed assets.
-
-## License
-
-See [LICENSE](LICENSE) for the project's license. Third-party assets may have separate licence terms; retain their notices when redistributing them.
+See [LICENSE](LICENSE).
