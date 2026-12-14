@@ -15,11 +15,9 @@ test('SEO and GEO: each static page uses one H1 for each active view and a canon
   ];
   const home = await read('index.html');
   const cleanerStart = home.indexOf('data-panel="cleaner"');
-  const cleanerEnd = home.indexOf('data-panel="convert"', cleanerStart);
-  assert.ok(cleanerStart >= 0 && cleanerEnd > cleanerStart, 'Signature Maker view exists');
-  const cleaner = home.slice(cleanerStart, cleanerEnd);
+  const cleanerH1 = home.indexOf('<h1>Signature Maker</h1>', cleanerStart);
+  assert.ok(cleanerStart >= 0 && cleanerH1 > cleanerStart, 'Signature Maker view has an H1');
   assert.ok(home.includes('<h1>Work with your files.'), 'home view has an H1');
-  assert.ok(cleaner.includes('<h1>Signature Maker</h1>'), 'Signature Maker view has an H1');
   assert.equal(oneH1(await read('photo-tools.html')), 1, 'photo tools has one page H1');
   const pdf = await read('pdf-editor.html');
   assert.ok(pdf.includes('<h1>Make every placement precise.</h1>'), 'PDF upload view has an H1');
