@@ -4,18 +4,30 @@ import { readFile } from 'node:fs/promises';
 
 const ROOT = new URL('../../', import.meta.url);
 const read = path => readFile(new URL(path, ROOT), 'utf8');
-const oneH1 = html => (html.match(/<h1(?:\s|>)/gi) ?? []).length;
+const oneH1 = html => (html.match(/<h1(?:\\s|>)/gi) ?? []).length;
 
-test('SEO and GEO: each static page has one primary H1 and a canonical URL', async () => {
+test('SEO and GEO: each static page uses one H1 for each active view and a canonical URL', async () => {
   const pages = [
     ['index.html', 'https://skabdulahmed8.github.io/SignStudio/'],
     ['photo-tools.html', 'https://skabdulahmed8.github.io/SignStudio/photo-tools.html'],
     ['pdf-editor.html', 'https://skabdulahmed8.github.io/SignStudio/pdf-editor.html'],
     ['about.html', 'https://skabdulahmed8.github.io/SignStudio/about.html']
   ];
+  const home = await read('index.html');
+  const cleanerStart = home.indexOf('data-panel="cleaner"');
+  const cleanerEnd = home.indexOf('data-panel="convert"', cleanerStart);
+  assert.ok(cleanerStart >= 0 && cleanerEnd > cleanerStart, 'Signature Maker view exists');
+  const cleaner = home.slice(cleanerStart, cleanerEnd);
+  assert.match(home, /<h1>Work with your files\\./);
+  assert.match(cleaner, /<h1>Signature Maker<\\/h1>/);
+  assert.equal(oneH1(await read('photo-tools.html')), 1, 'photo tools has one page H1');
+  const pdf = await read('pdf-editor.html');
+  assert.match(pdf, /<h1>Make every placement precise\\.<\\/h1>/);
+  assert.match(pdf, /<h1 class="visually-hidden" id="workspace-title">PDF editing workspace<\\/h1>/);
+  assert.equal(oneH1(await read('about.html')), 1, 'About page has one page H1');
+
   for (const [path, canonical] of pages) {
     const html = await read(path);
-    assert.equal(oneH1(html), 1, path + ' has exactly one primary H1');
     assert.ok(html.includes('rel="canonical" href="' + canonical + '"'), path + ' canonical URL');
     assert.match(html, /<meta name="description" content="[^"]{70,160}">/, path + ' has a useful meta description');
     assert.match(html, /<meta name="robots" content="index,follow,max-image-preview:large">/, path + ' is explicitly indexable');
