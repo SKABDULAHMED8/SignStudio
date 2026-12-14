@@ -50,7 +50,7 @@ test('SEO and GEO: visible maintainer statement matches valid Person JSON-LD', a
 
 test('SEO: product subpages have page-specific social metadata and truthful capabilities', async () => {
   const photo = await read('photo-tools.html');
-  assert.match(photo, /<meta property="og:title" content="Remove Image Background &amp; Export PNG \| SignStudio">/);
+  assert.match(photo, /<meta property="og:title" content="Image to PNG &amp; Background Remover \| SignStudio">/);
   assert.match(photo, /<meta name="twitter:card" content="summary_large_image">/);
   assert.match(photo, /does not use AI object recognition or semantic person segmentation/i);
   assert.match(photo, /24 MB and 8 megapixels/);
