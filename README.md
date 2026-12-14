@@ -88,11 +88,13 @@ The workflow must finish successfully before the site is considered deployed. Gi
 ## Project layout
 
 - `index.html` — Home and Signature Maker entry point
+- `about.html` — Maintainer, privacy, supported features and product limits
 - `pdf-editor.html` — PDF Editor
 - `photo-tools.html` — Image to PNG
 - `src/` — application modules and processing logic
 - `styles/` — application styles
 - `public/` — icons, fonts, search metadata, and static assets
+- `docs/SEO-AEO-GEO.md` — search visibility implementation notes and hosting limitations
 - `tests/unit/` — unit tests
 - `tests/e2e/` — browser acceptance tests
 - `docs/` — engineering notes, changelog, and UX rules

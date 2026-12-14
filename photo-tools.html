@@ -4,13 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#172b4d">
-  <meta name="description" content="Remove plain image backgrounds, refine transparent PNGs with crop, rotate, flip and brush tools, then export locally in your browser.">
+  <meta name="description" content="Remove a flat image background, refine the cutout with brushes, crop and rotate, then export a transparent PNG in your browser.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="application-name" content="SignStudio">
   <link rel="canonical" href="https://skabdulahmed8.github.io/SignStudio/photo-tools.html">
   <link rel="icon" href="/SignStudio/favicon.ico" sizes="any">
   <link rel="icon" href="/SignStudio/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/SignStudio/apple-touch-icon.png">
   <link rel="manifest" href="/SignStudio/site.webmanifest">
-  <title>Image to PNG | SignStudio Photo Tools</title>
+  <title>Remove Image Background &amp; Export PNG | SignStudio</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SignStudio">
+  <meta property="og:title" content="Remove Image Background &amp; Export PNG | SignStudio">
+  <meta property="og:description" content="Remove a flat image background, refine the cutout with brushes, crop and rotate, then export a transparent PNG in your browser.">
+  <meta property="og:url" content="https://skabdulahmed8.github.io/SignStudio/photo-tools.html">
+  <meta property="og:image" content="https://skabdulahmed8.github.io/SignStudio/social-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SignStudio image editor for flat background removal and transparent PNG export">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Remove Image Background &amp; Export PNG | SignStudio">
+  <meta name="twitter:description" content="Remove a flat image background, refine it with brushes, crop and rotate, then export a transparent PNG.">
+  <meta name="twitter:image" content="https://skabdulahmed8.github.io/SignStudio/social-preview.png">
+  <link rel="stylesheet" href="/SignStudio/styles/content-pages.css">
   <link rel="stylesheet" href="/styles/photo-tools.css">
 </head>
 <body>
@@ -24,6 +40,7 @@
       <a href="/SignStudio/">Home</a>
       <a href="/SignStudio/index.html#cleaner">Signature Maker</a>
       <a href="/SignStudio/pdf-editor.html">PDF Editor</a>
+      <a href="/SignStudio/about.html">About</a>
     </nav>
     <div class="photo-actions"><button class="action-button" id="convert-another" type="button">Convert another file</button><button class="action-button" id="reload-tool" type="button">Reload tool</button></div>
   </header>
@@ -148,6 +165,21 @@
       </aside>
     </section>
     <p class="privacy-note">Private processing: image data is handled in this tab. SignStudio does not upload or store the selected image.</p>
+
+  <section class="product-explainer" aria-labelledby="photo-explainer-title">
+    <p class="eyebrow">IMAGE TO PNG</p>
+    <h2 id="photo-explainer-title">What kind of image background can this tool remove?</h2>
+    <p>SignStudio Image to PNG removes a flat-colour background when that colour is connected to the outer edge of the image. It does not use AI object recognition or semantic person segmentation.</p>
+    <ul>
+      <li>Accepted formats: JPG, PNG and WEBP.</li>
+      <li>Maximum input: 24 MB and 8 megapixels.</li>
+      <li>Refinement: erase, restore-original and draw brushes, plus crop, rotate and flip.</li>
+      <li>Export: transparent PNG.</li>
+    </ul>
+    <p>Complex backgrounds, hair, glass and foreground colours close to the background colour can need manual correction. For handwriting on plain paper, use the <a href="/SignStudio/#cleaner">Signature Maker</a> instead.</p>
+    <p class="fact-source">These limits are documented in the <a href="https://github.com/SKABDULAHMED8/SignStudio/blob/main/README.md">SignStudio README</a>. <a href="/SignStudio/about.html">Read the product privacy and capability notes.</a></p>
+    <p class="fact-date">Product details reviewed <time datetime="2026-12-14">14 December 2026</time>.</p>
+  </section>
   </main>
   <script type="module" src="/src/photo/photo-tools.js"></script>
 </body>

@@ -7,6 +7,9 @@
 - Signature Maker: https://skabdulahmed8.github.io/SignStudio/#cleaner
 - Image to PNG: https://skabdulahmed8.github.io/SignStudio/photo-tools.html
 - PDF Editor: https://skabdulahmed8.github.io/SignStudio/pdf-editor.html
+- About, maintainer and product limits: https://skabdulahmed8.github.io/SignStudio/about.html
+
+Product facts last reviewed: 2026-12-14. See the About page for the maintainer identity, product limits and privacy model.
 
 ## Tools
 - Signature Maker: isolates handwriting or ink from plain paper and exports a transparent PNG. Accepts JPG, PNG or WEBP images up to 24 MB. Automatic ink detection preserves black and coloured ink; explicit blue, black, red and green pen choices remain available. It is designed for handwriting, not general photo cutouts.
